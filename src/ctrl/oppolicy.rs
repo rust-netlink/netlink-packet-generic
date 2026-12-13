@@ -2,8 +2,9 @@
 
 use super::message::GenlCtrlCmd;
 use netlink_packet_core::{
-    append_bytes, append_u32, parse_u32, DecodeError, DefaultNla, Emitable,
-    EncodeError, ErrorContext, Nla, NlaBuffer, NlasIterator, Parseable,
+    append_bytes, append_u32, parse_u32, DecodeError, DefaultNla, EmitWriter,
+    Emitable, EncodeError, ErrorContext, Nla, NlaBuffer, NlasIterator,
+    Parseable,
 };
 
 const CTRL_ATTR_POLICY_DO: u16 = 1;
@@ -30,8 +31,8 @@ impl Nla for GenlCtrlOpPolicy {
         u8::from(self.cmd) as u16
     }
 
-    fn emit_value(&self, out: &mut Vec<u8>) -> Result<(), EncodeError> {
-        self.policy_idx.as_slice().emit(out)
+    fn emit_value(&self, out: &mut EmitWriter<'_>) -> Result<(), EncodeError> {
+        self.policy_idx.as_slice().emit_nested(out)
     }
 
     fn is_nested(&self) -> bool {
@@ -47,14 +48,14 @@ impl<'a> Parseable<NlaBuffer<'a>> for GenlCtrlOpPolicy {
             .context("failed to parse GenlCtrlOpPolicy")?;
 
         Ok(Self {
-            cmd: GenlCtrlCmd::try_from(u8::try_from(buf.kind()).map_err(
-                |_| {
+            cmd: GenlCtrlCmd::try_from(
+                u8::try_from(buf.kind_bare()).map_err(|_| {
                     DecodeError::from(format!(
                         "invalid op policy command attribute: {}",
-                        buf.kind()
+                        buf.kind_bare()
                     ))
-                },
-            )?)?,
+                })?,
+            )?,
             policy_idx,
         })
     }
@@ -78,7 +79,7 @@ impl Nla for GenlCtrlOpPolicyIndex {
         }
     }
 
-    fn emit_value(&self, out: &mut Vec<u8>) -> Result<(), EncodeError> {
+    fn emit_value(&self, out: &mut EmitWriter<'_>) -> Result<(), EncodeError> {
         use GenlCtrlOpPolicyIndex::*;
         match self {
             Do(v) => append_u32(out, *v),
@@ -92,7 +93,7 @@ impl Nla for GenlCtrlOpPolicyIndex {
 impl<'a> Parseable<NlaBuffer<'a>> for GenlCtrlOpPolicyIndex {
     fn parse(buf: &NlaBuffer<'a>) -> Result<Self, DecodeError> {
         let payload = buf.value();
-        Ok(match buf.kind() {
+        Ok(match buf.kind_bare() {
             CTRL_ATTR_POLICY_DO => Self::Do(
                 parse_u32(payload)
                     .context("invalid CTRL_ATTR_POLICY_DO value")?,

@@ -2,8 +2,8 @@
 
 use netlink_packet_core::{
     append_bytes, append_i64, append_u32, append_u64, parse_i64, parse_u32,
-    parse_u64, DecodeError, DefaultNla, Emitable, EncodeError, ErrorContext,
-    Nla, NlaBuffer, Parseable,
+    parse_u64, DecodeError, DefaultNla, EmitWriter, Emitable, EncodeError,
+    ErrorContext, Nla, NlaBuffer, Parseable,
 };
 use std::convert::TryFrom;
 
@@ -62,8 +62,8 @@ impl Nla for GenlCtrlPolicySet {
         self.index
     }
 
-    fn emit_value(&self, out: &mut Vec<u8>) -> Result<(), EncodeError> {
-        self.attrs.as_slice().emit(out)
+    fn emit_value(&self, out: &mut EmitWriter<'_>) -> Result<(), EncodeError> {
+        self.attrs.as_slice().emit_nested(out)
     }
 
     fn is_nested(&self) -> bool {
@@ -74,7 +74,7 @@ impl Nla for GenlCtrlPolicySet {
 impl<'a> Parseable<NlaBuffer<'a>> for GenlCtrlPolicySet {
     fn parse(buf: &NlaBuffer<'a>) -> Result<Self, DecodeError> {
         Ok(Self {
-            index: buf.kind(),
+            index: buf.kind_bare(),
             attrs: Vec::<GenlCtrlPolicyEntry>::parse(buf)
                 .context("failed to parse GenlCtrlPolicySet")?,
         })
@@ -101,8 +101,8 @@ impl Nla for GenlCtrlPolicyEntry {
         self.index
     }
 
-    fn emit_value(&self, out: &mut Vec<u8>) -> Result<(), EncodeError> {
-        self.attrs.as_slice().emit(out)
+    fn emit_value(&self, out: &mut EmitWriter<'_>) -> Result<(), EncodeError> {
+        self.attrs.as_slice().emit_nested(out)
     }
 
     fn is_nested(&self) -> bool {
@@ -113,7 +113,7 @@ impl Nla for GenlCtrlPolicyEntry {
 impl<'a> Parseable<NlaBuffer<'a>> for GenlCtrlPolicyEntry {
     fn parse(buf: &NlaBuffer<'a>) -> Result<Self, DecodeError> {
         Ok(Self {
-            index: buf.kind(),
+            index: buf.kind_bare(),
             attrs: Vec::<GenlCtrlPolicy>::parse(buf)
                 .context("failed to parse GenlCtrlPolicyEntry")?,
         })
@@ -199,7 +199,7 @@ impl Nla for GenlCtrlPolicy {
         }
     }
 
-    fn emit_value(&self, out: &mut Vec<u8>) -> Result<(), EncodeError> {
+    fn emit_value(&self, out: &mut EmitWriter<'_>) -> Result<(), EncodeError> {
         use GenlCtrlPolicy::*;
         match self {
             Type(v) => append_u32(out, u32::from(*v)),
@@ -223,7 +223,7 @@ impl Nla for GenlCtrlPolicy {
 impl<'a> Parseable<NlaBuffer<'a>> for GenlCtrlPolicy {
     fn parse(buf: &NlaBuffer<'a>) -> Result<Self, DecodeError> {
         let payload = buf.value();
-        Ok(match buf.kind() {
+        Ok(match buf.kind_bare() {
             NL_POLICY_TYPE_ATTR_TYPE => {
                 let value = parse_u32(payload)
                     .context("invalid NL_POLICY_TYPE_ATTR_TYPE value")?;

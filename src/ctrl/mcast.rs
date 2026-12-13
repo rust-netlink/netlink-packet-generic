@@ -2,8 +2,8 @@
 
 use super::attr::{append_nl_string, parse_nl_string};
 use netlink_packet_core::{
-    append_bytes, append_u32, parse_u32, DecodeError, DefaultNla, Emitable,
-    EncodeError, ErrorContext, Nla, NlaBuffer, Parseable,
+    append_bytes, append_u32, parse_u32, DecodeError, DefaultNla, EmitWriter,
+    Emitable, EncodeError, ErrorContext, Nla, NlaBuffer, Parseable,
 };
 
 const CTRL_ATTR_MCAST_GRP_NAME: u16 = 1;
@@ -31,15 +31,15 @@ impl Nla for GenlCtrlMcastGroupSet {
         self.index
     }
 
-    fn emit_value(&self, out: &mut Vec<u8>) -> Result<(), EncodeError> {
-        self.attrs.as_slice().emit(out)
+    fn emit_value(&self, out: &mut EmitWriter<'_>) -> Result<(), EncodeError> {
+        self.attrs.as_slice().emit_nested(out)
     }
 }
 
 impl<'a> Parseable<NlaBuffer<'a>> for GenlCtrlMcastGroupSet {
     fn parse(buf: &NlaBuffer<'a>) -> Result<Self, DecodeError> {
         Ok(Self {
-            index: buf.kind(),
+            index: buf.kind_bare(),
             attrs: Vec::<GenlCtrlMcastGroup>::parse(buf)
                 .context("failed to parse multicast group")?,
         })
@@ -64,7 +64,7 @@ impl Nla for GenlCtrlMcastGroup {
         }
     }
 
-    fn emit_value(&self, out: &mut Vec<u8>) -> Result<(), EncodeError> {
+    fn emit_value(&self, out: &mut EmitWriter<'_>) -> Result<(), EncodeError> {
         use GenlCtrlMcastGroup::*;
         match self {
             Name(s) => append_nl_string(out, s)?,
@@ -78,7 +78,7 @@ impl Nla for GenlCtrlMcastGroup {
 impl<'a> Parseable<NlaBuffer<'a>> for GenlCtrlMcastGroup {
     fn parse(buf: &NlaBuffer<'a>) -> Result<Self, DecodeError> {
         let payload = buf.value();
-        Ok(match buf.kind() {
+        Ok(match buf.kind_bare() {
             CTRL_ATTR_MCAST_GRP_NAME => Self::Name(
                 parse_nl_string(payload)
                     .context("invalid CTRL_ATTR_MCAST_GRP_NAME value")?,

@@ -3,8 +3,8 @@
 use crate::header::GenlHeader;
 use crate::traits::GenlFamily;
 use netlink_packet_core::{
-    DecodeError, Emitable, EncodeError, ErrorContext, NlasIterator, Parseable,
-    ParseableParametrized,
+    DecodeError, EmitWriter, Emitable, EncodeError, ErrorContext, NlasIterator,
+    Parseable, ParseableParametrized,
 };
 use std::convert::{TryFrom, TryInto};
 
@@ -126,8 +126,8 @@ impl GenlFamily for GenlCtrlMessage {
 }
 
 impl Emitable for GenlCtrlMessage {
-    fn emit_value(&self, out: &mut Vec<u8>) -> Result<(), EncodeError> {
-        self.nlas.as_slice().emit(out)
+    fn emit_value(&self, out: &mut EmitWriter<'_>) -> Result<(), EncodeError> {
+        self.nlas.as_slice().emit_nested(out)
     }
 }
 
