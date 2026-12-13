@@ -7,8 +7,8 @@ use crate::traits::*;
 #[cfg(doc)]
 use netlink_packet_core::NetlinkMessage;
 use netlink_packet_core::{
-    DecodeError, Emitable, EncodeError, NetlinkDeserializable, NetlinkHeader,
-    NetlinkMessagePayload, NetlinkPayload, ParseableParametrized,
+    DecodeError, EmitWriter, Emitable, EncodeError, NetlinkDeserializable,
+    NetlinkHeader, NetlinkMessagePayload, ParseableParametrized,
 };
 
 /// Represent the generic netlink messages
@@ -135,9 +135,9 @@ impl<F> Emitable for GenlMessage<F>
 where
     F: GenlFamily + Emitable,
 {
-    fn emit_value(&self, out: &mut Vec<u8>) -> Result<(), EncodeError> {
-        self.header.emit(out)?;
-        self.payload.emit(out)
+    fn emit_value(&self, out: &mut EmitWriter<'_>) -> Result<(), EncodeError> {
+        self.header.emit_nested(out)?;
+        self.payload.emit_nested(out)
     }
 }
 
@@ -180,12 +180,6 @@ where
     }
 }
 
-impl<F> From<GenlMessage<F>> for NetlinkPayload<GenlMessage<F>> {
-    fn from(message: GenlMessage<F>) -> Self {
-        NetlinkPayload::InnerMessage(message)
-    }
-}
-
 #[cfg(test)]
 mod tests {
     use super::*;
@@ -218,7 +212,10 @@ mod tests {
     }
 
     impl Emitable for TestPayload {
-        fn emit_value(&self, out: &mut Vec<u8>) -> Result<(), EncodeError> {
+        fn emit_value(
+            &self,
+            out: &mut EmitWriter<'_>,
+        ) -> Result<(), EncodeError> {
             append_u32(out, self.value);
             Ok(())
         }

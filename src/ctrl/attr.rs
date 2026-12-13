@@ -2,8 +2,8 @@
 
 use netlink_packet_core::{
     append_bytes, append_u16, append_u32, parse_string, parse_u16, parse_u32,
-    DecodeError, DefaultNla, Emitable, EncodeError, EncodeErrorKind,
-    ErrorContext, Nla, NlaBuffer, NlasIterator, Parseable, NLA_F_NESTED,
+    DecodeError, DefaultNla, EmitWriter, Emitable, EncodeError,
+    EncodeErrorKind, ErrorContext, Nla, NlaBuffer, NlasIterator, Parseable,
 };
 
 use super::mcast::GenlCtrlMcastGroupSet;
@@ -37,7 +37,7 @@ pub(crate) const GENL_NAMSIZ: usize = 16;
 /// 1`. Reject longer values here so the crate cannot emit a controller
 /// message the kernel would consider invalid.
 pub(crate) fn append_nl_string(
-    out: &mut Vec<u8>,
+    out: &mut EmitWriter<'_>,
     value: &str,
 ) -> Result<(), EncodeError> {
     if value.as_bytes().contains(&0) {
@@ -112,11 +112,12 @@ impl Nla for GenlCtrlAttr {
             // nested, but intentionally leaves CTRL_ATTR_OPS and
             // CTRL_ATTR_MCAST_GROUPS unmarked.
             Self::Policy(_) | Self::OpPolicy(_) => true,
-            _ => self.kind() & NLA_F_NESTED != 0,
+            Self::Unknown(nla) => nla.is_nested(),
+            _ => false,
         }
     }
 
-    fn emit_value(&self, out: &mut Vec<u8>) -> Result<(), EncodeError> {
+    fn emit_value(&self, out: &mut EmitWriter<'_>) -> Result<(), EncodeError> {
         use GenlCtrlAttr::*;
         match self {
             FamilyId(v) => append_u16(out, *v),
@@ -124,10 +125,10 @@ impl Nla for GenlCtrlAttr {
             Version(v) => append_u32(out, *v),
             HdrSize(v) => append_u32(out, *v),
             MaxAttr(v) => append_u32(out, *v),
-            Ops(nlas) => nlas.as_slice().emit(out)?,
-            McastGroups(nlas) => nlas.as_slice().emit(out)?,
-            Policy(nlas) => nlas.as_slice().emit(out)?,
-            OpPolicy(nlas) => nlas.as_slice().emit(out)?,
+            Ops(nlas) => nlas.as_slice().emit_nested(out)?,
+            McastGroups(nlas) => nlas.as_slice().emit_nested(out)?,
+            Policy(nlas) => nlas.as_slice().emit_nested(out)?,
+            OpPolicy(nlas) => nlas.as_slice().emit_nested(out)?,
             Op(v) => append_u32(out, *v),
             Unknown(nla) => append_bytes(out, nla.value()),
         }
@@ -138,7 +139,7 @@ impl Nla for GenlCtrlAttr {
 impl<'a> Parseable<NlaBuffer<'a>> for GenlCtrlAttr {
     fn parse(buf: &NlaBuffer<'a>) -> Result<Self, DecodeError> {
         let payload = buf.value();
-        Ok(match buf.kind() {
+        Ok(match buf.kind_bare() {
             CTRL_ATTR_FAMILY_ID => Self::FamilyId(
                 parse_u16(payload)
                     .context("invalid CTRL_ATTR_FAMILY_ID value")?,
@@ -197,6 +198,7 @@ mod tests {
         GenlCtrlPolicy, GenlCtrlPolicyEntry, GenlCtrlPolicyType,
     };
     use crate::ctrl::GenlCtrlCmd;
+    use netlink_packet_core::{NLA_F_NESTED, NLA_F_NET_BYTEORDER};
 
     // These tests compare against hard-coded little-endian wire bytes.
     #[cfg(target_endian = "little")]
@@ -402,6 +404,19 @@ mod tests {
         assert!(Nla::is_nested(&op_policy));
         assert!(!Nla::is_nested(&GenlCtrlAttr::Ops(vec![])));
         assert!(!Nla::is_nested(&GenlCtrlAttr::McastGroups(vec![])));
+    }
+
+    #[test]
+    fn known_ctrl_attr_dispatch_ignores_nla_flags() {
+        let kind = CTRL_ATTR_FAMILY_ID | NLA_F_NESTED | NLA_F_NET_BYTEORDER;
+        let mut bytes = Vec::new();
+        bytes.extend_from_slice(&6u16.to_ne_bytes());
+        bytes.extend_from_slice(&kind.to_ne_bytes());
+        bytes.extend_from_slice(&16u16.to_ne_bytes());
+
+        let parsed =
+            GenlCtrlAttr::parse(&NlaBuffer::new(&bytes).unwrap()).unwrap();
+        assert_eq!(parsed, GenlCtrlAttr::FamilyId(16));
     }
 }
 
@@ -669,6 +684,7 @@ mod unknown_attr_tests {
     use crate::ctrl::mcast::GenlCtrlMcastGroup;
     use crate::ctrl::oppolicy::GenlCtrlOpPolicyIndex;
     use crate::ctrl::ops::GenlCtrlOp;
+    use netlink_packet_core::{NLA_F_NESTED, NLA_F_NET_BYTEORDER};
 
     #[test]
     fn unknown_ctrl_attr_round_trip() {
@@ -719,6 +735,26 @@ mod unknown_attr_tests {
         assert_eq!(op_policy, GenlCtrlOpPolicyIndex::Unknown(expected));
         let mut emitted = Vec::new();
         op_policy.emit(&mut emitted).unwrap();
+        assert_eq!(emitted, bytes);
+    }
+
+    #[test]
+    fn unknown_ctrl_attr_preserves_raw_type_flags() {
+        let bare_kind = 4242;
+        let raw_kind = bare_kind | NLA_F_NESTED | NLA_F_NET_BYTEORDER;
+        let bytes = single_nla(raw_kind, &[1, 2, 3, 4]);
+
+        let parsed = GenlCtrlAttr::parse(&NlaBuffer::new(&bytes).unwrap())
+            .expect("unknown attribute should parse");
+        assert_eq!(
+            parsed,
+            GenlCtrlAttr::Unknown(DefaultNla::new(raw_kind, vec![1, 2, 3, 4]))
+        );
+        assert_eq!(Nla::kind(&parsed), raw_kind);
+        assert_eq!(Nla::kind_bare(&parsed), bare_kind);
+
+        let mut emitted = Vec::new();
+        parsed.emit(&mut emitted).unwrap();
         assert_eq!(emitted, bytes);
     }
 }
