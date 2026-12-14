@@ -2,7 +2,7 @@
 
 //! Message definition and method implementations
 
-use crate::header::{GenlHeader, GENL_HDRLEN};
+use crate::header::GenlHeader;
 use crate::traits::*;
 #[cfg(doc)]
 use netlink_packet_core::NetlinkMessage;
@@ -175,7 +175,7 @@ where
         message_type: u16,
     ) -> Result<Self, DecodeError> {
         let header = GenlHeader::parse(buf)?;
-        let payload_buf = &buf[GENL_HDRLEN..];
+        let payload_buf = &buf[GenlHeader::LEN..];
         Ok(GenlMessage::new(
             header,
             F::parse_with_param(payload_buf, header)?,
