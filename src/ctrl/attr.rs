@@ -642,7 +642,7 @@ mod policy_tests {
             (GenlCtrlPolicyType::Unknown(42), 42),
         ] {
             assert_eq!(u32::from(nla_type), value);
-            assert_eq!(GenlCtrlPolicyType::try_from(value).unwrap(), nla_type);
+            assert_eq!(GenlCtrlPolicyType::from(value), nla_type);
         }
     }
 

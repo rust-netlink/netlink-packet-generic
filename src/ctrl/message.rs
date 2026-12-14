@@ -6,7 +6,6 @@ use netlink_packet_core::{
     DecodeError, EmitWriter, Emitable, EncodeError, ErrorContext, NlasIterator,
     Parseable, ParseableParametrized,
 };
-use std::convert::{TryFrom, TryInto};
 
 use super::attr::GenlCtrlAttr;
 
@@ -70,12 +69,10 @@ impl From<GenlCtrlCmd> for u8 {
     }
 }
 
-impl TryFrom<u8> for GenlCtrlCmd {
-    type Error = DecodeError;
-
-    fn try_from(value: u8) -> Result<Self, Self::Error> {
+impl From<u8> for GenlCtrlCmd {
+    fn from(value: u8) -> Self {
         use GenlCtrlCmd::*;
-        Ok(match value {
+        match value {
             CTRL_CMD_NEWFAMILY => NewFamily,
             CTRL_CMD_DELFAMILY => DelFamily,
             CTRL_CMD_GETFAMILY => GetFamily,
@@ -87,7 +84,7 @@ impl TryFrom<u8> for GenlCtrlCmd {
             CTRL_CMD_GETMCAST_GRP => GetMcastGrp,
             CTRL_CMD_GETPOLICY => GetPolicy,
             cmd => Unknown(cmd),
-        })
+        }
     }
 }
 
@@ -137,7 +134,7 @@ impl ParseableParametrized<[u8], GenlHeader> for GenlCtrlMessage {
         header: GenlHeader,
     ) -> Result<Self, DecodeError> {
         Ok(Self {
-            cmd: header.cmd.try_into()?,
+            cmd: header.cmd.into(),
             nlas: parse_ctrlnlas(buf)?,
         })
     }
@@ -170,14 +167,14 @@ mod tests {
             GenlCtrlCmd::GetMcastGrp,
             GenlCtrlCmd::GetPolicy,
         ] {
-            assert_eq!(GenlCtrlCmd::try_from(u8::from(cmd)).unwrap(), cmd);
+            assert_eq!(GenlCtrlCmd::from(u8::from(cmd)), cmd);
         }
     }
 
     #[test]
     fn unknown_ctrl_cmd_is_preserved() {
         for value in [0, 200] {
-            let cmd = GenlCtrlCmd::try_from(value).unwrap();
+            let cmd = GenlCtrlCmd::from(value);
             assert_eq!(cmd, GenlCtrlCmd::Unknown(value));
             assert_eq!(u8::from(cmd), value);
         }
