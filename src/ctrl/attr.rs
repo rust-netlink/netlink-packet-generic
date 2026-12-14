@@ -1,5 +1,6 @@
 // SPDX-License-Identifier: MIT
 
+use crate::GENL_NAMSIZ;
 use netlink_packet_core::{
     append_bytes, append_u16, append_u32, parse_string, parse_u16, parse_u32,
     DecodeError, DefaultNla, EmitWriter, Emitable, EncodeError,
@@ -21,10 +22,6 @@ const CTRL_ATTR_MCAST_GROUPS: u16 = 7;
 const CTRL_ATTR_POLICY: u16 = 8;
 const CTRL_ATTR_OP_POLICY: u16 = 9;
 const CTRL_ATTR_OP: u16 = 10;
-
-/// Length of a generic netlink family or multicast group name, including the
-/// trailing NUL (`GENL_NAMSIZ` in `include/uapi/linux/genetlink.h`).
-pub(crate) const GENL_NAMSIZ: usize = 16;
 
 /// Append a NUL-terminated netlink string.
 ///
