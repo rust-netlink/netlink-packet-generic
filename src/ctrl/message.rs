@@ -9,8 +9,6 @@ use netlink_packet_core::{
 
 use super::attr::GenlCtrlAttr;
 
-const GENL_ID_CTRL: u16 = 16;
-
 const CTRL_CMD_NEWFAMILY: u8 = 1;
 const CTRL_CMD_DELFAMILY: u8 = 2;
 const CTRL_CMD_GETFAMILY: u8 = 3;
@@ -99,6 +97,9 @@ pub struct GenlCtrlMessage {
 }
 
 impl GenlCtrlMessage {
+    /// Netlink family ID of the generic netlink controller.
+    pub const FAMILY_ID: u16 = 16;
+
     pub fn new(cmd: GenlCtrlCmd, nlas: Vec<GenlCtrlAttr>) -> Self {
         Self { cmd, nlas }
     }
@@ -110,7 +111,7 @@ impl GenlFamily for GenlCtrlMessage {
     }
 
     fn family_id(&self) -> u16 {
-        GENL_ID_CTRL
+        Self::FAMILY_ID
     }
 
     fn command(&self) -> u8 {
@@ -152,6 +153,16 @@ fn parse_ctrlnlas(buf: &[u8]) -> Result<Vec<GenlCtrlAttr>, DecodeError> {
 #[cfg(test)]
 mod tests {
     use super::*;
+
+    #[test]
+    fn ctrl_family_id_is_static() {
+        assert_eq!(GenlCtrlMessage::FAMILY_ID, 16);
+        assert_eq!(
+            GenlCtrlMessage::new(GenlCtrlCmd::GetFamily, Vec::new())
+                .family_id(),
+            GenlCtrlMessage::FAMILY_ID
+        );
+    }
 
     #[test]
     fn ctrl_cmd_round_trip() {
