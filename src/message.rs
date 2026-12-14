@@ -49,7 +49,11 @@ impl<F> GenlMessage<F> {
         }
     }
 
-    /// Consume this message and return its header and payload
+    /// Consume this message and return its header and payload.
+    ///
+    /// This drops the resolved family ID. Read
+    /// [`Self::resolved_family_id()`] before calling this method if you need
+    /// to preserve it, for example by passing it to [`Self::new()`].
     pub fn into_parts(self) -> (GenlHeader, F) {
         (self.header, self.payload)
     }
