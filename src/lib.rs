@@ -67,6 +67,10 @@
 //! If you are implementing such a generic family, note that you should define
 //! the header data structure in your payload type and handle the serialization.
 
+/// Maximum length of a generic netlink family or multicast group name,
+/// including the trailing NUL (`GENL_NAMSIZ` in Linux UAPI).
+pub const GENL_NAMSIZ: usize = 16;
+
 mod ctrl;
 mod header;
 mod message;
