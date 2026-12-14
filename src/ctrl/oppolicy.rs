@@ -48,14 +48,14 @@ impl<'a> Parseable<NlaBuffer<'a>> for GenlCtrlOpPolicy {
             .context("failed to parse GenlCtrlOpPolicy")?;
 
         Ok(Self {
-            cmd: GenlCtrlCmd::try_from(
-                u8::try_from(buf.kind_bare()).map_err(|_| {
+            cmd: GenlCtrlCmd::from(u8::try_from(buf.kind_bare()).map_err(
+                |_| {
                     DecodeError::from(format!(
                         "invalid op policy command attribute: {}",
                         buf.kind_bare()
                     ))
-                })?,
-            )?,
+                },
+            )?),
             policy_idx,
         })
     }

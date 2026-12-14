@@ -5,7 +5,6 @@ use netlink_packet_core::{
     parse_u64, DecodeError, DefaultNla, EmitWriter, Emitable, EncodeError,
     ErrorContext, Nla, NlaBuffer, Parseable,
 };
-use std::convert::TryFrom;
 
 const NL_ATTR_TYPE_INVALID: u32 = 0;
 const NL_ATTR_TYPE_FLAG: u32 = 1;
@@ -165,17 +164,15 @@ impl From<GenlCtrlPolicyByteOrder> for u32 {
     }
 }
 
-impl TryFrom<u32> for GenlCtrlPolicyByteOrder {
-    type Error = DecodeError;
-
-    fn try_from(value: u32) -> Result<Self, Self::Error> {
-        Ok(match value {
+impl From<u32> for GenlCtrlPolicyByteOrder {
+    fn from(value: u32) -> Self {
+        match value {
             NL_POLICY_BYTE_ORDER_HOST => GenlCtrlPolicyByteOrder::Host,
             NL_POLICY_BYTE_ORDER_BIG_ENDIAN => {
                 GenlCtrlPolicyByteOrder::BigEndian
             }
             value => GenlCtrlPolicyByteOrder::Unknown(value),
-        })
+        }
     }
 }
 
@@ -227,7 +224,7 @@ impl<'a> Parseable<NlaBuffer<'a>> for GenlCtrlPolicy {
             NL_POLICY_TYPE_ATTR_TYPE => {
                 let value = parse_u32(payload)
                     .context("invalid NL_POLICY_TYPE_ATTR_TYPE value")?;
-                Self::Type(GenlCtrlPolicyType::try_from(value)?)
+                Self::Type(value.into())
             }
             NL_POLICY_TYPE_ATTR_MIN_VALUE_S => Self::MinValueSigned(
                 parse_i64(payload)
@@ -272,12 +269,9 @@ impl<'a> Parseable<NlaBuffer<'a>> for GenlCtrlPolicy {
                     .context("invalid NL_POLICY_TYPE_ATTR_MASK value")?,
             ),
             NL_POLICY_TYPE_ATTR_BYTE_ORDER => Self::ByteOrder(
-                GenlCtrlPolicyByteOrder::try_from(
-                    parse_u32(payload).context(
-                        "invalid NL_POLICY_TYPE_ATTR_BYTE_ORDER value",
-                    )?,
-                )
-                .context("invalid NL_POLICY_TYPE_ATTR_BYTE_ORDER value")?,
+                parse_u32(payload)
+                    .context("invalid NL_POLICY_TYPE_ATTR_BYTE_ORDER value")?
+                    .into(),
             ),
             _ => Self::Unknown(DefaultNla::parse(buf)?),
         })
@@ -334,11 +328,9 @@ impl From<GenlCtrlPolicyType> for u32 {
     }
 }
 
-impl TryFrom<u32> for GenlCtrlPolicyType {
-    type Error = DecodeError;
-
-    fn try_from(value: u32) -> Result<Self, Self::Error> {
-        Ok(match value {
+impl From<u32> for GenlCtrlPolicyType {
+    fn from(value: u32) -> Self {
+        match value {
             NL_ATTR_TYPE_INVALID => GenlCtrlPolicyType::Invalid,
             NL_ATTR_TYPE_FLAG => GenlCtrlPolicyType::Flag,
             NL_ATTR_TYPE_U8 => GenlCtrlPolicyType::U8,
@@ -358,7 +350,7 @@ impl TryFrom<u32> for GenlCtrlPolicyType {
             NL_ATTR_TYPE_SINT => GenlCtrlPolicyType::SInt,
             NL_ATTR_TYPE_UINT => GenlCtrlPolicyType::UInt,
             value => GenlCtrlPolicyType::Unknown(value),
-        })
+        }
     }
 }
 
