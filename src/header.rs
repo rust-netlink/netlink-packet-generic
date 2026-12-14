@@ -6,8 +6,6 @@ use netlink_packet_core::{
 };
 use zerocopy::{FromBytes, Immutable, IntoBytes, KnownLayout, Unaligned};
 
-pub(crate) const GENL_HDRLEN: usize = 4;
-
 /// Generic Netlink header
 #[derive(Clone, Copy, Debug, PartialEq, Eq)]
 pub struct GenlHeader {
@@ -42,10 +40,13 @@ impl Emitable for GenlHeader {
 }
 
 impl GenlHeader {
+    /// Length of the generic netlink header in bytes.
+    pub const LEN: usize = 4;
+
     pub fn parse(payload: &[u8]) -> Result<Self, DecodeError> {
         let (raw, _) =
             GenlHeaderBuffer::ref_from_prefix(payload).map_err(|_| {
-                DecodeError::buffer_too_small(payload.len(), GENL_HDRLEN)
+                DecodeError::buffer_too_small(payload.len(), Self::LEN)
             })?;
         Ok(Self {
             cmd: raw.cmd,
@@ -75,6 +76,7 @@ mod tests {
         let mut buf = Vec::new();
         header.emit(&mut buf).unwrap();
 
+        assert_eq!(buf.len(), GenlHeader::LEN);
         assert_eq!(buf, [7, 3, 0, 0]);
         assert_eq!(GenlHeader::parse(&buf).unwrap(), header);
     }
