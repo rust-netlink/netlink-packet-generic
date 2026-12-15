@@ -55,10 +55,12 @@ impl<F> GenlMessage<F> {
         (self.header, self.payload, self.resolved_family_id)
     }
 
-    /// Return the resolved dynamic family ID stored in this message.
+    /// Return the family ID stored in this message.
     ///
-    /// This value is used as the netlink message type only when
-    /// [`GenlFamily::static_family_id()`] returns `None` for the payload.
+    /// For a statically identified family, this is initialized from
+    /// [`GenlFamily::static_family_id()`] and is also the effective message
+    /// type. For a dynamically identified family, this stores the ID resolved
+    /// by a higher-level library or read from an incoming netlink header.
     pub fn resolved_family_id(&self) -> u16 {
         self.resolved_family_id
     }
@@ -84,8 +86,9 @@ where
     /// Build a message from a family payload.
     ///
     /// Fills the generic netlink header command and version from
-    /// [`GenlFamily`]. The resolved family ID starts at `0`. The message can
-    /// be emitted directly without calling [`finalize()`](Self::finalize).
+    /// [`GenlFamily`]. The stored family ID is initialized from the payload's
+    /// static family ID, or `0` for a dynamic family. The message can be
+    /// emitted directly without calling [`finalize()`](Self::finalize).
     pub fn from_payload(payload: F) -> Self {
         Self {
             header: GenlHeader {
@@ -93,7 +96,7 @@ where
                 version: F::version(),
             },
             payload,
-            resolved_family_id: 0,
+            resolved_family_id: F::static_family_id().unwrap_or(0),
         }
     }
 
@@ -264,6 +267,25 @@ mod tests {
             GenlMessage::new(GenlHeader { cmd: 0, version: 0 }, payload, 42);
         assert_eq!(message.family_id(), GenlCtrlMessage::FAMILY_ID);
         assert_eq!(message.message_type(), GenlCtrlMessage::FAMILY_ID);
+    }
+
+    #[test]
+    fn from_payload_static_family_id_matches_parsed() {
+        let message = GenlMessage::from_payload(GenlCtrlMessage::new(
+            GenlCtrlCmd::GetFamily,
+            Vec::new(),
+        ));
+        let mut buf = Vec::new();
+        message.emit(&mut buf).unwrap();
+
+        let parsed = GenlMessage::<GenlCtrlMessage>::parse_with_param(
+            &buf,
+            GenlCtrlMessage::FAMILY_ID,
+        )
+        .unwrap();
+
+        assert_eq!(message.resolved_family_id(), GenlCtrlMessage::FAMILY_ID);
+        assert_eq!(parsed, message);
     }
 
     #[test]
