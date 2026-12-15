@@ -218,7 +218,6 @@ mod tests {
     use crate::ctrl::policy::{
         GenlCtrlPolicy, GenlCtrlPolicyEntry, GenlCtrlPolicyType,
     };
-    use crate::ctrl::GenlCtrlCmd;
     use netlink_packet_core::{NLA_F_NESTED, NLA_F_NET_BYTEORDER};
 
     // These tests compare against hard-coded little-endian wire bytes.
@@ -397,7 +396,7 @@ mod tests {
     #[test]
     fn op_policy_round_trip() {
         let policy = GenlCtrlAttr::OpPolicy(vec![GenlCtrlOpPolicy {
-            cmd: GenlCtrlCmd::GetPolicy,
+            cmd: 10,
             attrs: vec![
                 GenlCtrlOpPolicyIndex::Do(2),
                 GenlCtrlOpPolicyIndex::Dump(3),
@@ -421,7 +420,7 @@ mod tests {
             }],
         }]);
         let op_policy = GenlCtrlAttr::OpPolicy(vec![GenlCtrlOpPolicy {
-            cmd: GenlCtrlCmd::GetPolicy,
+            cmd: 10,
             attrs: vec![],
         }]);
 

@@ -190,14 +190,14 @@ fn captured_getpolicy_response() {
         attrs,
         vec![
             GenlCtrlAttr::OpPolicy(vec![GenlCtrlOpPolicy::new(
-                GenlCtrlCmd::GetFamily,
+                3,
                 vec![
                     GenlCtrlOpPolicyIndex::Do(0),
                     GenlCtrlOpPolicyIndex::Dump(0),
                 ],
             )]),
             GenlCtrlAttr::OpPolicy(vec![GenlCtrlOpPolicy::new(
-                GenlCtrlCmd::GetPolicy,
+                10,
                 vec![GenlCtrlOpPolicyIndex::Dump(1)],
             )]),
             GenlCtrlAttr::Policy(vec![GenlCtrlPolicySet::new(
