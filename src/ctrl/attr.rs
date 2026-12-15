@@ -82,7 +82,7 @@ pub enum GenlCtrlAttr {
     Policy(Vec<GenlCtrlPolicySet>),
     OpPolicy(Vec<GenlCtrlOpPolicy>),
     Op(u32),
-    Unknown(DefaultNla),
+    Other(DefaultNla),
 }
 
 impl Nla for GenlCtrlAttr {
@@ -99,7 +99,7 @@ impl Nla for GenlCtrlAttr {
             Policy(_) => CTRL_ATTR_POLICY,
             OpPolicy(_) => CTRL_ATTR_OP_POLICY,
             Op(_) => CTRL_ATTR_OP,
-            Unknown(nla) => nla.kind(),
+            Other(nla) => nla.kind(),
         }
     }
 
@@ -109,7 +109,7 @@ impl Nla for GenlCtrlAttr {
             // nested, but intentionally leaves CTRL_ATTR_OPS and
             // CTRL_ATTR_MCAST_GROUPS unmarked.
             Self::Policy(_) | Self::OpPolicy(_) => true,
-            Self::Unknown(nla) => nla.is_nested(),
+            Self::Other(nla) => nla.is_nested(),
             _ => false,
         }
     }
@@ -127,7 +127,7 @@ impl Nla for GenlCtrlAttr {
             Policy(nlas) => nlas.as_slice().emit_nested(out)?,
             OpPolicy(nlas) => nlas.as_slice().emit_nested(out)?,
             Op(v) => append_u32(out, *v),
-            Unknown(nla) => append_bytes(out, nla.value()),
+            Other(nla) => append_bytes(out, nla.value()),
         }
         Ok(())
     }
@@ -180,7 +180,7 @@ impl<'a> Parseable<NlaBuffer<'a>> for GenlCtrlAttr {
                     .context("failed to parse CTRL_ATTR_OP_POLICY")?,
             ),
             CTRL_ATTR_OP => Self::Op(parse_u32(payload)?),
-            _ => Self::Unknown(DefaultNla::parse(buf)?),
+            _ => Self::Other(DefaultNla::parse(buf)?),
         })
     }
 }
@@ -636,7 +636,7 @@ mod policy_tests {
             (GenlCtrlPolicyType::Invalid, 0u32),
             (GenlCtrlPolicyType::SInt, 16),
             (GenlCtrlPolicyType::UInt, 17),
-            (GenlCtrlPolicyType::Unknown(42), 42),
+            (GenlCtrlPolicyType::Other(42), 42),
         ] {
             assert_eq!(u32::from(nla_type), value);
             assert_eq!(GenlCtrlPolicyType::from(value), nla_type);
@@ -649,7 +649,7 @@ mod policy_tests {
             index: 6,
             attrs: vec![GenlCtrlPolicyEntry {
                 index: 6,
-                attrs: vec![GenlCtrlPolicy::Type(GenlCtrlPolicyType::Unknown(
+                attrs: vec![GenlCtrlPolicy::Type(GenlCtrlPolicyType::Other(
                     42,
                 ))],
             }],
@@ -664,7 +664,7 @@ mod policy_tests {
             index: 5,
             attrs: vec![GenlCtrlPolicyEntry {
                 index: 5,
-                attrs: vec![GenlCtrlPolicy::Unknown(DefaultNla::new(
+                attrs: vec![GenlCtrlPolicy::Other(DefaultNla::new(
                     200,
                     vec![1, 2, 3, 4],
                 ))],
@@ -694,7 +694,7 @@ mod unknown_attr_tests {
             GenlCtrlAttr::parse(&NlaBuffer::new(&bytes).unwrap()).unwrap();
         assert_eq!(
             parsed,
-            GenlCtrlAttr::Unknown(DefaultNla::new(4242, vec![1, 2, 3, 4]))
+            GenlCtrlAttr::Other(DefaultNla::new(4242, vec![1, 2, 3, 4]))
         );
 
         let mut emitted = Vec::new();
@@ -717,19 +717,19 @@ mod unknown_attr_tests {
         let expected = DefaultNla::new(4242, vec![1, 2, 3, 4]);
 
         let mcast = GenlCtrlMcastGroup::parse(&buffer).unwrap();
-        assert_eq!(mcast, GenlCtrlMcastGroup::Unknown(expected.clone()));
+        assert_eq!(mcast, GenlCtrlMcastGroup::Other(expected.clone()));
         let mut emitted = Vec::new();
         mcast.emit(&mut emitted).unwrap();
         assert_eq!(emitted, bytes);
 
         let op = GenlCtrlOp::parse(&buffer).unwrap();
-        assert_eq!(op, GenlCtrlOp::Unknown(expected.clone()));
+        assert_eq!(op, GenlCtrlOp::Other(expected.clone()));
         let mut emitted = Vec::new();
         op.emit(&mut emitted).unwrap();
         assert_eq!(emitted, bytes);
 
         let op_policy = GenlCtrlOpPolicyIndex::parse(&buffer).unwrap();
-        assert_eq!(op_policy, GenlCtrlOpPolicyIndex::Unknown(expected));
+        assert_eq!(op_policy, GenlCtrlOpPolicyIndex::Other(expected));
         let mut emitted = Vec::new();
         op_policy.emit(&mut emitted).unwrap();
         assert_eq!(emitted, bytes);
@@ -745,7 +745,7 @@ mod unknown_attr_tests {
             .expect("unknown attribute should parse");
         assert_eq!(
             parsed,
-            GenlCtrlAttr::Unknown(DefaultNla::new(raw_kind, vec![1, 2, 3, 4]))
+            GenlCtrlAttr::Other(DefaultNla::new(raw_kind, vec![1, 2, 3, 4]))
         );
         assert_eq!(Nla::kind(&parsed), raw_kind);
         assert_eq!(Nla::kind_bare(&parsed), bare_kind);

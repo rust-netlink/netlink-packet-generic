@@ -31,31 +31,23 @@ pub struct GenlMessage<F> {
 }
 
 impl<F> GenlMessage<F> {
-    /// Construct the message
-    pub fn new(header: GenlHeader, payload: F, family_id: u16) -> Self {
+    /// Construct the message from its header, payload, and resolved family ID.
+    pub fn new(
+        header: GenlHeader,
+        payload: F,
+        resolved_family_id: u16,
+    ) -> Self {
         Self {
             header,
             payload,
-            resolved_family_id: family_id,
+            resolved_family_id,
         }
     }
 
-    /// Construct the message by the given header and payload
-    pub fn from_parts(header: GenlHeader, payload: F) -> Self {
-        Self {
-            header,
-            payload,
-            resolved_family_id: 0,
-        }
-    }
-
-    /// Consume this message and return its header and payload.
-    ///
-    /// This drops the resolved family ID. Read
-    /// [`Self::resolved_family_id()`] before calling this method if you need
-    /// to preserve it, for example by passing it to [`Self::new()`].
-    pub fn into_parts(self) -> (GenlHeader, F) {
-        (self.header, self.payload)
+    /// Consume this message and return its header, payload, and resolved
+    /// family ID.
+    pub fn into_parts(self) -> (GenlHeader, F, u16) {
+        (self.header, self.payload, self.resolved_family_id)
     }
 
     /// Return the previously set resolved family ID in this message.
@@ -292,6 +284,21 @@ mod tests {
             GenlMessage::new(GenlHeader { cmd: 0, version: 0 }, payload, 42);
         assert_eq!(message.family_id(), 7);
         assert_eq!(message.message_type(), 7);
+    }
+
+    #[test]
+    fn into_parts_preserves_resolved_family_id() {
+        let message = GenlMessage::new(
+            GenlHeader { cmd: 9, version: 1 },
+            test_payload(),
+            42,
+        );
+        let expected = message.clone();
+
+        let (header, payload, family_id) = message.into_parts();
+
+        assert_eq!(family_id, 42);
+        assert_eq!(GenlMessage::new(header, payload, family_id), expected);
     }
 
     #[test]

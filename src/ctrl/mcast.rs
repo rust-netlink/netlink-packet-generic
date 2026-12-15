@@ -51,7 +51,7 @@ impl<'a> Parseable<NlaBuffer<'a>> for GenlCtrlMcastGroupSet {
 pub enum GenlCtrlMcastGroup {
     Name(String),
     Id(u32),
-    Unknown(DefaultNla),
+    Other(DefaultNla),
 }
 
 impl Nla for GenlCtrlMcastGroup {
@@ -60,7 +60,7 @@ impl Nla for GenlCtrlMcastGroup {
         match self {
             Name(_) => CTRL_ATTR_MCAST_GRP_NAME,
             Id(_) => CTRL_ATTR_MCAST_GRP_ID,
-            Unknown(nla) => nla.kind(),
+            Other(nla) => nla.kind(),
         }
     }
 
@@ -69,7 +69,7 @@ impl Nla for GenlCtrlMcastGroup {
         match self {
             Name(s) => append_nl_string(out, s)?,
             Id(v) => append_u32(out, *v),
-            Unknown(nla) => append_bytes(out, nla.value()),
+            Other(nla) => append_bytes(out, nla.value()),
         }
         Ok(())
     }
@@ -87,7 +87,7 @@ impl<'a> Parseable<NlaBuffer<'a>> for GenlCtrlMcastGroup {
                 parse_u32(payload)
                     .context("invalid CTRL_ATTR_MCAST_GRP_ID value")?,
             ),
-            _ => Self::Unknown(DefaultNla::parse(buf)?),
+            _ => Self::Other(DefaultNla::parse(buf)?),
         })
     }
 }

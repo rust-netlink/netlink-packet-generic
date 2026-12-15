@@ -136,7 +136,7 @@ pub enum GenlCtrlPolicy {
     Bitfield32Mask(u32),
     Mask(u64),
     ByteOrder(GenlCtrlPolicyByteOrder),
-    Unknown(DefaultNla),
+    Other(DefaultNla),
 }
 
 /// Byte order of an integer policy attribute
@@ -149,7 +149,7 @@ pub enum GenlCtrlPolicyByteOrder {
     /// Big endian (network byte order).
     BigEndian,
     /// A byte order that is not known to this crate.
-    Unknown(u32),
+    Other(u32),
 }
 
 impl From<GenlCtrlPolicyByteOrder> for u32 {
@@ -159,7 +159,7 @@ impl From<GenlCtrlPolicyByteOrder> for u32 {
             GenlCtrlPolicyByteOrder::BigEndian => {
                 NL_POLICY_BYTE_ORDER_BIG_ENDIAN
             }
-            GenlCtrlPolicyByteOrder::Unknown(value) => value,
+            GenlCtrlPolicyByteOrder::Other(value) => value,
         }
     }
 }
@@ -171,7 +171,7 @@ impl From<u32> for GenlCtrlPolicyByteOrder {
             NL_POLICY_BYTE_ORDER_BIG_ENDIAN => {
                 GenlCtrlPolicyByteOrder::BigEndian
             }
-            value => GenlCtrlPolicyByteOrder::Unknown(value),
+            value => GenlCtrlPolicyByteOrder::Other(value),
         }
     }
 }
@@ -192,7 +192,7 @@ impl Nla for GenlCtrlPolicy {
             Bitfield32Mask(_) => NL_POLICY_TYPE_ATTR_BITFIELD32_MASK,
             Mask(_) => NL_POLICY_TYPE_ATTR_MASK,
             ByteOrder(_) => NL_POLICY_TYPE_ATTR_BYTE_ORDER,
-            Unknown(nla) => nla.kind(),
+            Other(nla) => nla.kind(),
         }
     }
 
@@ -211,7 +211,7 @@ impl Nla for GenlCtrlPolicy {
             Bitfield32Mask(v) => append_u32(out, *v),
             Mask(v) => append_u64(out, *v),
             ByteOrder(v) => append_u32(out, u32::from(*v)),
-            Unknown(nla) => append_bytes(out, nla.value()),
+            Other(nla) => append_bytes(out, nla.value()),
         }
         Ok(())
     }
@@ -273,7 +273,7 @@ impl<'a> Parseable<NlaBuffer<'a>> for GenlCtrlPolicy {
                     .context("invalid NL_POLICY_TYPE_ATTR_BYTE_ORDER value")?
                     .into(),
             ),
-            _ => Self::Unknown(DefaultNla::parse(buf)?),
+            _ => Self::Other(DefaultNla::parse(buf)?),
         })
     }
 }
@@ -299,7 +299,7 @@ pub enum GenlCtrlPolicyType {
     Bitfield32,
     SInt,
     UInt,
-    Unknown(u32),
+    Other(u32),
 }
 
 impl From<GenlCtrlPolicyType> for u32 {
@@ -323,7 +323,7 @@ impl From<GenlCtrlPolicyType> for u32 {
             GenlCtrlPolicyType::Bitfield32 => NL_ATTR_TYPE_BITFIELD32,
             GenlCtrlPolicyType::SInt => NL_ATTR_TYPE_SINT,
             GenlCtrlPolicyType::UInt => NL_ATTR_TYPE_UINT,
-            GenlCtrlPolicyType::Unknown(value) => value,
+            GenlCtrlPolicyType::Other(value) => value,
         }
     }
 }
@@ -349,7 +349,7 @@ impl From<u32> for GenlCtrlPolicyType {
             NL_ATTR_TYPE_BITFIELD32 => GenlCtrlPolicyType::Bitfield32,
             NL_ATTR_TYPE_SINT => GenlCtrlPolicyType::SInt,
             NL_ATTR_TYPE_UINT => GenlCtrlPolicyType::UInt,
-            value => GenlCtrlPolicyType::Unknown(value),
+            value => GenlCtrlPolicyType::Other(value),
         }
     }
 }
