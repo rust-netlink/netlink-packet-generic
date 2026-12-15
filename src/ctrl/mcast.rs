@@ -17,11 +17,11 @@ const CTRL_ATTR_MCAST_GRP_ID: u16 = 2;
 #[non_exhaustive]
 pub struct GenlCtrlMcastGroupSet {
     pub index: u16,
-    pub attrs: Vec<GenlCtrlMcastGroup>,
+    pub attrs: Vec<GenlCtrlMcastGroupAttr>,
 }
 
 impl GenlCtrlMcastGroupSet {
-    pub fn new(index: u16, attrs: Vec<GenlCtrlMcastGroup>) -> Self {
+    pub fn new(index: u16, attrs: Vec<GenlCtrlMcastGroupAttr>) -> Self {
         Self { index, attrs }
     }
 }
@@ -40,7 +40,7 @@ impl<'a> Parseable<NlaBuffer<'a>> for GenlCtrlMcastGroupSet {
     fn parse(buf: &NlaBuffer<'a>) -> Result<Self, DecodeError> {
         Ok(Self {
             index: buf.kind_bare(),
-            attrs: Vec::<GenlCtrlMcastGroup>::parse(buf)
+            attrs: Vec::<GenlCtrlMcastGroupAttr>::parse(buf)
                 .context("failed to parse multicast group")?,
         })
     }
@@ -48,15 +48,15 @@ impl<'a> Parseable<NlaBuffer<'a>> for GenlCtrlMcastGroupSet {
 
 #[derive(Clone, Debug, PartialEq, Eq)]
 #[non_exhaustive]
-pub enum GenlCtrlMcastGroup {
+pub enum GenlCtrlMcastGroupAttr {
     Name(String),
     Id(u32),
     Other(DefaultNla),
 }
 
-impl Nla for GenlCtrlMcastGroup {
+impl Nla for GenlCtrlMcastGroupAttr {
     fn kind(&self) -> u16 {
-        use GenlCtrlMcastGroup::*;
+        use GenlCtrlMcastGroupAttr::*;
         match self {
             Name(_) => CTRL_ATTR_MCAST_GRP_NAME,
             Id(_) => CTRL_ATTR_MCAST_GRP_ID,
@@ -65,7 +65,7 @@ impl Nla for GenlCtrlMcastGroup {
     }
 
     fn emit_value(&self, out: &mut EmitWriter<'_>) -> Result<(), EncodeError> {
-        use GenlCtrlMcastGroup::*;
+        use GenlCtrlMcastGroupAttr::*;
         match self {
             Name(s) => append_nl_string(out, s)?,
             Id(v) => append_u32(out, *v),
@@ -75,7 +75,7 @@ impl Nla for GenlCtrlMcastGroup {
     }
 }
 
-impl<'a> Parseable<NlaBuffer<'a>> for GenlCtrlMcastGroup {
+impl<'a> Parseable<NlaBuffer<'a>> for GenlCtrlMcastGroupAttr {
     fn parse(buf: &NlaBuffer<'a>) -> Result<Self, DecodeError> {
         let payload = buf.value();
         Ok(match buf.kind_bare() {

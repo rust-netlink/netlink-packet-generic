@@ -16,8 +16,8 @@ use netlink_packet_core::{
     NLM_F_MULTIPART, NLM_F_REQUEST,
 };
 use netlink_packet_generic::{
-    GenlCtrlAttr, GenlCtrlCmd, GenlCtrlMcastGroup, GenlCtrlMcastGroupSet,
-    GenlCtrlMessage, GenlCtrlOp, GenlCtrlOpFlags, GenlCtrlOpPolicy,
+    GenlCtrlAttr, GenlCtrlCmd, GenlCtrlMcastGroupAttr, GenlCtrlMcastGroupSet,
+    GenlCtrlMessage, GenlCtrlOpAttr, GenlCtrlOpFlags, GenlCtrlOpPolicy,
     GenlCtrlOpPolicyIndex, GenlCtrlOpSet, GenlCtrlPolicy, GenlCtrlPolicyEntry,
     GenlCtrlPolicySet, GenlCtrlPolicyType, GenlHeader, GenlMessage,
 };
@@ -87,8 +87,8 @@ fn captured_getfamily_response() {
                 GenlCtrlOpSet::new(
                     1,
                     vec![
-                        GenlCtrlOp::Id(3),
-                        GenlCtrlOp::Flags(
+                        GenlCtrlOpAttr::Id(3),
+                        GenlCtrlOpAttr::Flags(
                             GenlCtrlOpFlags::CmdCapDo
                                 | GenlCtrlOpFlags::CmdCapDump
                                 | GenlCtrlOpFlags::CmdCapHasPol,
@@ -98,8 +98,8 @@ fn captured_getfamily_response() {
                 GenlCtrlOpSet::new(
                     2,
                     vec![
-                        GenlCtrlOp::Id(10),
-                        GenlCtrlOp::Flags(
+                        GenlCtrlOpAttr::Id(10),
+                        GenlCtrlOpAttr::Flags(
                             GenlCtrlOpFlags::CmdCapDump
                                 | GenlCtrlOpFlags::CmdCapHasPol,
                         ),
@@ -109,8 +109,8 @@ fn captured_getfamily_response() {
             GenlCtrlAttr::McastGroups(vec![GenlCtrlMcastGroupSet::new(
                 1,
                 vec![
-                    GenlCtrlMcastGroup::Id(16),
-                    GenlCtrlMcastGroup::Name("notify".to_string()),
+                    GenlCtrlMcastGroupAttr::Id(16),
+                    GenlCtrlMcastGroupAttr::Name("notify".to_string()),
                 ],
             )]),
         ]

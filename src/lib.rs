@@ -77,8 +77,8 @@ mod message;
 mod traits;
 
 pub use self::ctrl::{
-    GenlCtrlAttr, GenlCtrlCmd, GenlCtrlMcastGroup, GenlCtrlMcastGroupSet,
-    GenlCtrlMessage, GenlCtrlOp, GenlCtrlOpFlags, GenlCtrlOpPolicy,
+    GenlCtrlAttr, GenlCtrlCmd, GenlCtrlMcastGroupAttr, GenlCtrlMcastGroupSet,
+    GenlCtrlMessage, GenlCtrlOpAttr, GenlCtrlOpFlags, GenlCtrlOpPolicy,
     GenlCtrlOpPolicyIndex, GenlCtrlOpSet, GenlCtrlPolicy,
     GenlCtrlPolicyByteOrder, GenlCtrlPolicyEntry, GenlCtrlPolicySet,
     GenlCtrlPolicyType,
