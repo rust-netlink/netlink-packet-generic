@@ -40,7 +40,7 @@ fn query_family_id() {
         if GenlCtrlCmd::NewFamily == genlmsg.payload.cmd {
             let family_id = genlmsg
                 .payload
-                .nlas
+                .attrs
                 .iter()
                 .find_map(|nla| {
                     if let GenlCtrlAttr::FamilyId(id) = nla {

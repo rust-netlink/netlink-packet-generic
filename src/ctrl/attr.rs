@@ -122,10 +122,10 @@ impl Nla for GenlCtrlAttr {
             Version(v) => append_u32(out, *v),
             HdrSize(v) => append_u32(out, *v),
             MaxAttr(v) => append_u32(out, *v),
-            Ops(nlas) => nlas.as_slice().emit_nested(out)?,
-            McastGroups(nlas) => nlas.as_slice().emit_nested(out)?,
-            Policy(nlas) => nlas.as_slice().emit_nested(out)?,
-            OpPolicy(nlas) => nlas.as_slice().emit_nested(out)?,
+            Ops(attrs) => attrs.as_slice().emit_nested(out)?,
+            McastGroups(attrs) => attrs.as_slice().emit_nested(out)?,
+            Policy(attrs) => attrs.as_slice().emit_nested(out)?,
+            OpPolicy(attrs) => attrs.as_slice().emit_nested(out)?,
             Op(v) => append_u32(out, *v),
             Other(nla) => append_bytes(out, nla.value()),
         }
@@ -370,7 +370,7 @@ mod tests {
     fn op_policy_round_trip() {
         let policy = GenlCtrlAttr::OpPolicy(vec![GenlCtrlOpPolicy {
             cmd: GenlCtrlCmd::GetPolicy,
-            policy_idx: vec![
+            attrs: vec![
                 GenlCtrlOpPolicyIndex::Do(2),
                 GenlCtrlOpPolicyIndex::Dump(3),
             ],
@@ -394,7 +394,7 @@ mod tests {
         }]);
         let op_policy = GenlCtrlAttr::OpPolicy(vec![GenlCtrlOpPolicy {
             cmd: GenlCtrlCmd::GetPolicy,
-            policy_idx: vec![],
+            attrs: vec![],
         }]);
 
         assert!(Nla::is_nested(&policy));

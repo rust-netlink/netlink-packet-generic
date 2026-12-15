@@ -76,7 +76,7 @@ fn captured_getfamily_response() {
     assert_eq!(genl.family_id(), 16);
     assert_eq!(genl.payload.cmd, GenlCtrlCmd::NewFamily);
     assert_eq!(
-        genl.payload.nlas,
+        genl.payload.attrs,
         vec![
             GenlCtrlAttr::FamilyName("nlctrl".to_string()),
             GenlCtrlAttr::FamilyId(16),
@@ -178,9 +178,9 @@ fn captured_getpolicy_response() {
             }
         );
         assert_eq!(genl.payload.cmd, GenlCtrlCmd::GetPolicy);
-        assert_eq!(genl.payload.nlas.len(), 2);
-        assert_eq!(genl.payload.nlas[0], GenlCtrlAttr::FamilyId(16));
-        attrs.push(genl.payload.nlas[1].clone());
+        assert_eq!(genl.payload.attrs.len(), 2);
+        assert_eq!(genl.payload.attrs[0], GenlCtrlAttr::FamilyId(16));
+        attrs.push(genl.payload.attrs[1].clone());
 
         offset += len;
     }
@@ -276,7 +276,7 @@ fn captured_getfamily_request() {
     assert_eq!(genl.header, GenlHeader { cmd: 3, version: 0 });
     assert_eq!(genl.payload.cmd, GenlCtrlCmd::GetFamily);
     assert_eq!(
-        genl.payload.nlas,
+        genl.payload.attrs,
         vec![GenlCtrlAttr::FamilyName("nlctrl".to_string())]
     );
 }
@@ -306,7 +306,7 @@ fn captured_getpolicy_request() {
     );
     assert_eq!(genl.payload.cmd, GenlCtrlCmd::GetPolicy);
     assert_eq!(
-        genl.payload.nlas,
+        genl.payload.attrs,
         vec![GenlCtrlAttr::FamilyName("nlctrl".to_string())]
     );
 }
