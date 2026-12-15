@@ -35,7 +35,7 @@ impl<F> GenlMessage<F> {
     /// Construct a message from its header, payload, and resolved family ID.
     ///
     /// `resolved_family_id` is only used when the payload's
-    /// [`GenlFamily::family_id()`] returns `0`; a non-zero static family ID
+    /// [`GenlFamily::static_family_id()`] returns `None`; a static family ID
     /// takes precedence.
     pub fn new(
         header: GenlHeader,
@@ -58,7 +58,7 @@ impl<F> GenlMessage<F> {
     /// Return the resolved dynamic family ID stored in this message.
     ///
     /// This value is used as the netlink message type only when
-    /// [`GenlFamily::family_id()`] returns `0` for the payload.
+    /// [`GenlFamily::static_family_id()`] returns `None` for the payload.
     pub fn resolved_family_id(&self) -> u16 {
         self.resolved_family_id
     }
@@ -67,8 +67,8 @@ impl<F> GenlMessage<F> {
     ///
     /// This is intended for high-level generic netlink libraries that resolve
     /// a kernel-assigned family ID before serialization. The value is ignored
-    /// when the payload's [`GenlFamily::family_id()`] returns a non-zero
-    /// static ID.
+    /// when the payload's [`GenlFamily::static_family_id()`] returns a static
+    /// ID.
     ///
     /// Normally callers do not need to invoke this directly when using a
     /// library that handles dynamic family ID resolution.
@@ -90,7 +90,7 @@ where
         Self {
             header: GenlHeader {
                 cmd: payload.command(),
-                version: payload.version(),
+                version: F::version(),
             },
             payload,
             resolved_family_id: 0,
@@ -105,24 +105,19 @@ where
     /// afterwards.
     pub fn finalize(&mut self) {
         self.header.cmd = self.payload.command();
-        self.header.version = self.payload.version();
+        self.header.version = F::version();
     }
 
     /// Return the effective family ID used as the netlink message type.
     ///
-    /// A non-zero static ID from [`GenlFamily::family_id()`] takes precedence;
+    /// A static ID from [`GenlFamily::static_family_id()`] takes precedence;
     /// otherwise the resolved family ID is returned.
     ///
     /// [`NetlinkMessagePayload::message_type()`] uses this value, so
     /// [`NetlinkMessage`] writes it to the netlink header's `message_type`
     /// field when emitting the message.
     pub fn family_id(&self) -> u16 {
-        let static_id = self.payload.family_id();
-        if static_id == 0 {
-            self.resolved_family_id
-        } else {
-            static_id
-        }
+        F::static_family_id().unwrap_or(self.resolved_family_id)
     }
 }
 
@@ -178,13 +173,12 @@ where
 #[cfg(test)]
 mod tests {
     use super::*;
+    use crate::{GenlCtrlCmd, GenlCtrlMessage};
     use netlink_packet_core::{append_u32, parse_u32};
 
     #[derive(Clone, Debug, PartialEq, Eq)]
     struct TestPayload {
         cmd: u8,
-        version: u8,
-        family_id: u16,
         value: u32,
     }
 
@@ -193,16 +187,12 @@ mod tests {
             "test"
         }
 
-        fn family_id(&self) -> u16 {
-            self.family_id
-        }
-
         fn command(&self) -> u8 {
             self.cmd
         }
 
-        fn version(&self) -> u8 {
-            self.version
+        fn version() -> u8 {
+            1
         }
     }
 
@@ -223,10 +213,6 @@ mod tests {
         ) -> Result<Self, DecodeError> {
             Ok(Self {
                 cmd: header.cmd,
-                version: header.version,
-                // The dynamic family ID is carried by GenlMessage, not by the
-                // family payload itself.
-                family_id: 0,
                 value: parse_u32(buf)?,
             })
         }
@@ -235,8 +221,6 @@ mod tests {
     fn test_payload() -> TestPayload {
         TestPayload {
             cmd: 9,
-            version: 1,
-            family_id: 0,
             value: 0x1234,
         }
     }
@@ -275,14 +259,11 @@ mod tests {
 
     #[test]
     fn static_family_id_wins() {
-        let payload = TestPayload {
-            family_id: 7,
-            ..test_payload()
-        };
+        let payload = GenlCtrlMessage::new(GenlCtrlCmd::GetFamily, Vec::new());
         let message =
             GenlMessage::new(GenlHeader { cmd: 0, version: 0 }, payload, 42);
-        assert_eq!(message.family_id(), 7);
-        assert_eq!(message.message_type(), 7);
+        assert_eq!(message.family_id(), GenlCtrlMessage::FAMILY_ID);
+        assert_eq!(message.message_type(), GenlCtrlMessage::FAMILY_ID);
     }
 
     #[test]
@@ -304,14 +285,13 @@ mod tests {
     fn from_payload_and_finalize_update_header() {
         let payload = TestPayload {
             cmd: 5,
-            version: 2,
             ..test_payload()
         };
         let mut message = GenlMessage::from_payload(payload);
-        assert_eq!(message.header, GenlHeader { cmd: 5, version: 2 });
+        assert_eq!(message.header, GenlHeader { cmd: 5, version: 1 });
 
         message.header = GenlHeader { cmd: 0, version: 0 };
         message.finalize();
-        assert_eq!(message.header, GenlHeader { cmd: 5, version: 2 });
+        assert_eq!(message.header, GenlHeader { cmd: 5, version: 1 });
     }
 }

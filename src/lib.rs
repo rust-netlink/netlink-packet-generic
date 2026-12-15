@@ -42,12 +42,12 @@
 //! Returns the family name registered in the kernel so a resolver can look up
 //! the dynamically assigned family ID.
 //!
-//! ### `family_id()`
+//! ### `static_family_id()`
 //!
 //! A few netlink families have a static family ID, such as the controller
 //! (`nlctrl`, ID 16). Implement this method only for those families. The
-//! default implementation returns `0` (`GENL_ID_GENERATE`), meaning the
-//! kernel allocates the family ID dynamically.
+//! default implementation returns `None`, meaning the kernel allocates the
+//! family ID dynamically (`GENL_ID_GENERATE`).
 //!
 //! ### `command()`
 //!
@@ -56,8 +56,8 @@
 //!
 //! ### `version()`
 //!
-//! Returns the family protocol version for the payload. The value is used to
-//! fill the `version` field in the generic netlink header.
+//! Returns the default family protocol version for outbound messages. The
+//! value is used to fill the `version` field in the generic netlink header.
 //!
 //! ## Family header
 //!
