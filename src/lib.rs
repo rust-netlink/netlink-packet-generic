@@ -28,9 +28,8 @@
 //! its family-specific header and netlink attributes.
 //!
 //! For deserialization, implement
-//! [`netlink_packet_core::ParseableParametrized<[u8], GenlHeader>`]
-//! (re-exported as `ParseableParametrized`). The payload parser receives the
-//! bytes after the generic netlink header as `&[u8]`.
+//! [`ParseableParametrized<[u8], GenlHeader>`]. The payload parser receives
+//! the bytes after the generic netlink header as `&[u8]`.
 //!
 //! ## `GenlFamily` trait
 //!
@@ -91,3 +90,4 @@ pub use self::ctrl::{
 pub use self::header::GenlHeader;
 pub use self::message::GenlMessage;
 pub use self::traits::GenlFamily;
+pub use netlink_packet_core::ParseableParametrized;
