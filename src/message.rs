@@ -11,12 +11,11 @@ use netlink_packet_core::{
     NetlinkHeader, NetlinkMessagePayload, ParseableParametrized,
 };
 
-/// Represent the generic netlink messages
+/// A generic netlink message wrapping a family-specific payload.
 ///
-/// This type can wrap data types `F` which represents a generic family payload.
-/// The message can be serialize/deserialize if the type `F` implements
-/// [`GenlFamily`], [`Emitable`], and [`ParseableParametrized<[u8],
-/// GenlHeader>`](ParseableParametrized).
+/// `F` is the family payload type. `GenlMessage<F>` can be serialized when
+/// `F` implements [`GenlFamily`] and [`Emitable`], and deserialized when `F`
+/// implements [`ParseableParametrized<[u8], GenlHeader>`](ParseableParametrized).
 ///
 /// # Equality
 ///
@@ -25,13 +24,19 @@ use netlink_packet_core::{
 /// resolved family ID are therefore not equal.
 #[derive(Clone, Debug, PartialEq, Eq)]
 pub struct GenlMessage<F> {
+    /// Generic netlink header for this message.
     pub header: GenlHeader,
+    /// Family-specific message payload.
     pub payload: F,
     resolved_family_id: u16,
 }
 
 impl<F> GenlMessage<F> {
-    /// Construct the message from its header, payload, and resolved family ID.
+    /// Construct a message from its header, payload, and resolved family ID.
+    ///
+    /// `resolved_family_id` is only used when the payload's
+    /// [`GenlFamily::family_id()`] returns `0`; a non-zero static family ID
+    /// takes precedence.
     pub fn new(
         header: GenlHeader,
         payload: F,
@@ -45,33 +50,28 @@ impl<F> GenlMessage<F> {
     }
 
     /// Consume this message and return its header, payload, and resolved
-    /// family ID.
+    /// family ID as `(header, payload, resolved_family_id)`.
     pub fn into_parts(self) -> (GenlHeader, F, u16) {
         (self.header, self.payload, self.resolved_family_id)
     }
 
-    /// Return the previously set resolved family ID in this message.
+    /// Return the resolved dynamic family ID stored in this message.
     ///
-    /// This value would be used to serialize the message only if
-    /// the ([`GenlFamily::family_id()`]) return 0 in the underlying type.
+    /// This value is used as the netlink message type only when
+    /// [`GenlFamily::family_id()`] returns `0` for the payload.
     pub fn resolved_family_id(&self) -> u16 {
         self.resolved_family_id
     }
 
-    /// Set the resolved dynamic family ID of the message, if the generic family
-    /// uses dynamic generated ID by kernel.
+    /// Set the resolved dynamic family ID of the message.
     ///
-    /// This method is a interface to provide other high level library to
-    /// set the resolved family ID before the message is serialized.
+    /// This is intended for high-level generic netlink libraries that resolve
+    /// a kernel-assigned family ID before serialization. The value is ignored
+    /// when the payload's [`GenlFamily::family_id()`] returns a non-zero
+    /// static ID.
     ///
-    /// # Usage
-    /// Normally, you don't have to call this function directly if you are
-    /// using library which helps you handle the dynamic family id.
-    ///
-    /// If you are the developer of some high level generic netlink library,
-    /// you can call this method to set the family id resolved by your resolver.
-    /// Without having to modify the `message_type` field of the serialized
-    /// netlink packet header before sending it.
+    /// Normally callers do not need to invoke this directly when using a
+    /// library that handles dynamic family ID resolution.
     pub fn set_resolved_family_id(&mut self, family_id: u16) {
         self.resolved_family_id = family_id;
     }
@@ -81,11 +81,11 @@ impl<F> GenlMessage<F>
 where
     F: GenlFamily,
 {
-    /// Build the message from the payload
+    /// Build a message from a family payload.
     ///
-    /// This function would automatically fill the header for you. You can
-    /// directly emit the message without having to call
-    /// [`finalize()`](Self::finalize).
+    /// Fills the generic netlink header command and version from
+    /// [`GenlFamily`]. The resolved family ID starts at `0`. The message can
+    /// be emitted directly without calling [`finalize()`](Self::finalize).
     pub fn from_payload(payload: F) -> Self {
         Self {
             header: GenlHeader {
@@ -97,26 +97,25 @@ where
         }
     }
 
-    /// Ensure the header ([`GenlHeader`]) is consistent with the payload (`F:
-    /// GenlFamily`):
+    /// Synchronize the header with the payload's [`GenlFamily`] metadata.
     ///
-    /// - Fill the command and version number into the header
-    ///
-    /// If you are not 100% sure the header is correct, this method should be
-    /// called before calling [`Emitable::emit()`], as it could get error
-    /// result if the header is inconsistent with the message.
+    /// Copies [`GenlFamily::command()`] and [`GenlFamily::version()`] into
+    /// the header. [`GenlMessage::from_payload()`] already performs this, but
+    /// call this method if the payload was mutated or the header was replaced
+    /// afterwards.
     pub fn finalize(&mut self) {
         self.header.cmd = self.payload.command();
         self.header.version = self.payload.version();
     }
 
-    /// Return the resolved family ID which should be filled into the
-    /// `message_type` field in [`NetlinkHeader`].
+    /// Return the effective family ID used as the netlink message type.
     ///
-    /// The implementation of [`NetlinkMessagePayload::message_type()`] uses
-    /// this function's result as its return value. [`NetlinkMessage`] therefore
-    /// fills the family ID into the `message_type` field when the message is
-    /// emitted via [`Emitable`].
+    /// A non-zero static ID from [`GenlFamily::family_id()`] takes precedence;
+    /// otherwise the resolved family ID is returned.
+    ///
+    /// [`NetlinkMessagePayload::message_type()`] uses this value, so
+    /// [`NetlinkMessage`] writes it to the netlink header's `message_type`
+    /// field when emitting the message.
     pub fn family_id(&self) -> u16 {
         let static_id = self.payload.family_id();
         if static_id == 0 {

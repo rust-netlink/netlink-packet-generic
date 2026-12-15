@@ -1,71 +1,76 @@
 // SPDX-License-Identifier: MIT
 
-//! This crate provides the packet of generic netlink family and its controller.
+//! Generic netlink packet definitions and controller (`nlctrl`) support.
 //!
-//! The `[GenlMessage]` provides a generic netlink family message which is
-//! sub-protocol independant.
-//! You can wrap your message into the type, then it can be used in
-//! `netlink-proto` crate.
+//! [`GenlMessage`] wraps a family-specific payload and implements the netlink
+//! message traits from `netlink-packet-core`, so it can be used with
+//! `netlink-proto` and higher-level libraries.
+//!
+//! The crate also provides packet types for the generic netlink controller
+//! (`nlctrl`) family, starting with [`GenlCtrlMessage`], [`GenlCtrlCmd`], and
+//! [`GenlCtrlAttr`].
 //!
 //! # Implementing a generic netlink family
-//! A generic netlink family contains several commands, and a version number in
-//! the header.
 //!
-//! The payload usually consists of netlink attributes, carrying the messages to
-//! the peer. In order to help you to make your payload into a valid netlink
-//! packet, this crate requires the informations about the family id,
-//! and the informations in the generic header. So, you need to implement some
-//! traits on your types.
+//! A generic netlink family contains several commands and a version number in
+//! its generic netlink header. The payload usually consists of netlink
+//! attributes carrying the messages to and from the peer.
 //!
-//! All the things in the payload including all netlink attributes used
-//! and the optional header should be handled by your implementation.
+//! This crate requires information about the family ID and the generic
+//! netlink header, so family payload types implement [`GenlFamily`] and the
+//! serialization traits from `netlink-packet-core`. All payload attributes
+//! and any optional family-specific header are handled by the family
+//! implementation.
 //!
-//! ## Serializaion / Deserialization
-//! To implement your generic netlink family, you should handle the payload
-//! serialization process including its specific header (if any) and the netlink
-//! attributes.
+//! ## Serialization and deserialization
 //!
-//! To achieve this, you should implement [`netlink_packet_core::Emitable`]
-//! trait for the payload type.
+//! Implement [`netlink_packet_core::Emitable`] for the payload type to emit
+//! its family-specific header and netlink attributes.
 //!
-//! For deserialization, [`netlink_packet_core::ParseableParametrized<[u8],
-//! GenlHeader>`](netlink_packet_core::ParseableParametrized) trait should be
-//! implemented. As mention above, to provide more scalability, we use the
-//! simplest buffer type: `[u8]` here. You can turn it into other buffer type
-//! easily during deserializing.
+//! For deserialization, implement
+//! [`netlink_packet_core::ParseableParametrized<[u8], GenlHeader>`]
+//! (re-exported as `ParseableParametrized`). The payload parser receives the
+//! bytes after the generic netlink header as `&[u8]`.
 //!
 //! ## `GenlFamily` trait
-//! The trait is aim to provide some necessary informations in order to build
-//! the packet headers of netlink (nlmsghdr) and generic netlink (genlmsghdr).
+//!
+//! [`GenlFamily`] provides the metadata needed to build the netlink
+//! (`nlmsghdr`) and generic netlink (`genlmsghdr`) headers.
 //!
 //! ### `family_name()`
-//! The method let the resolver to obtain the name registered in the kernel.
+//!
+//! Returns the family name registered in the kernel so a resolver can look up
+//! the dynamically assigned family ID.
 //!
 //! ### `family_id()`
-//! Few netlink family has static family ID (e.g. controller). The method is
-//! mainly used to let those family to return their familt ID.
 //!
-//! If you don't know what is this, please **DO NOT** implement this method.
-//! Since the default implementation return `GENL_ID_GENERATE`, which means
-//! the family ID is allocated by the kernel dynamically.
+//! A few netlink families have a static family ID, such as the controller
+//! (`nlctrl`, ID 16). Implement this method only for those families. The
+//! default implementation returns `0` (`GENL_ID_GENERATE`), meaning the
+//! kernel allocates the family ID dynamically.
 //!
 //! ### `command()`
-//! This method tells the generic netlink command id of the packet
-//! The return value is used to fill the `cmd` field in the generic netlink
-//! header.
+//!
+//! Returns the generic netlink command ID for the packet. The value is used to
+//! fill the `cmd` field in the generic netlink header.
 //!
 //! ### `version()`
-//! This method return the family version of the payload.
-//! The return value is used to fill the `version` field in the generic netlink
-//! header.
 //!
-//! ## Family Header
-//! Few family would use a family specific message header. For simplification
-//! and scalability, this crate treats it as a part of the payload, and make
-//! implementations to handle the header by themselves.
+//! Returns the family protocol version for the payload. The value is used to
+//! fill the `version` field in the generic netlink header.
 //!
-//! If you are implementing such a generic family, note that you should define
-//! the header data structure in your payload type and handle the serialization.
+//! ## Family header
+//!
+//! Families that use a family-specific message header handle it as part of
+//! the payload: define the header type in the payload and serialize or parse
+//! it there.
+//!
+//! ## Preserving unknown values
+//!
+//! Controller attributes, policy properties, and numeric command or policy
+//! enum values that are not known to this crate are preserved in `Other`
+//! variants so messages from newer kernels can still be parsed and
+//! re-emitted.
 
 /// Maximum length of a generic netlink family or multicast group name,
 /// including the trailing NUL (`GENL_NAMSIZ` in Linux UAPI).

@@ -6,10 +6,16 @@ use netlink_packet_core::{
 };
 use zerocopy::{FromBytes, Immutable, IntoBytes, KnownLayout, Unaligned};
 
-/// Generic Netlink header
+/// Generic netlink message header (`struct genlmsghdr`).
+///
+/// The header is four bytes on the wire: `cmd`, `version`, and a reserved
+/// `u16` that the kernel requires to be zero. The reserved field is not
+/// exposed and is ignored when parsing.
 #[derive(Clone, Copy, Debug, PartialEq, Eq)]
 pub struct GenlHeader {
+    /// Command code within the generic netlink family.
     pub cmd: u8,
+    /// Family-specific protocol version.
     pub version: u8,
 }
 
@@ -43,6 +49,15 @@ impl GenlHeader {
     /// Length of the generic netlink header in bytes.
     pub const LEN: usize = 4;
 
+    /// Parse a generic netlink header from the beginning of `payload`.
+    ///
+    /// Only the first [`GenlHeader::LEN`] bytes are read; trailing bytes and
+    /// the reserved field are ignored.
+    ///
+    /// # Errors
+    ///
+    /// Returns [`DecodeError`] when `payload` contains fewer than
+    /// [`GenlHeader::LEN`] bytes.
     pub fn parse(payload: &[u8]) -> Result<Self, DecodeError> {
         let (raw, _) =
             GenlHeaderBuffer::ref_from_prefix(payload).map_err(|_| {

@@ -10,14 +10,24 @@ use netlink_packet_core::{
 const CTRL_ATTR_POLICY_DO: u16 = 1;
 const CTRL_ATTR_POLICY_DUMP: u16 = 2;
 
+/// Policy indices for one operation of the target family in
+/// [`super::GenlCtrlAttr::OpPolicy`].
 #[derive(Clone, Debug, PartialEq, Eq)]
 #[non_exhaustive]
 pub struct GenlCtrlOpPolicy {
+    /// Operation code of the target family operation.
+    ///
+    /// It is used as the nested attribute type in the kernel's
+    /// `CTRL_ATTR_OP_POLICY` dump.
     pub cmd: GenlCtrlCmd,
+    /// Policy index attributes for the operation's `doit` and `dumpit`
+    /// callbacks.
     pub attrs: Vec<GenlCtrlOpPolicyIndex>,
 }
 
 impl GenlCtrlOpPolicy {
+    /// Create an operation policy mapping from an operation code and policy
+    /// index attributes.
     pub fn new(cmd: GenlCtrlCmd, attrs: Vec<GenlCtrlOpPolicyIndex>) -> Self {
         Self { cmd, attrs }
     }
@@ -58,11 +68,18 @@ impl<'a> Parseable<NlaBuffer<'a>> for GenlCtrlOpPolicy {
     }
 }
 
+/// A policy reference attribute in `GenlCtrlOpPolicy`
+/// (`CTRL_ATTR_POLICY_*`).
 #[derive(Clone, Debug, PartialEq, Eq)]
 #[non_exhaustive]
 pub enum GenlCtrlOpPolicyIndex {
+    /// Policy index for the operation's `doit` callback
+    /// (`CTRL_ATTR_POLICY_DO`).
     Do(u32),
+    /// Policy index for the operation's `dumpit` callback
+    /// (`CTRL_ATTR_POLICY_DUMP`).
     Dump(u32),
+    /// An attribute type not known to this crate, preserved verbatim.
     Other(DefaultNla),
 }
 

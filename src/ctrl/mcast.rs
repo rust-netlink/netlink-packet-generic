@@ -16,11 +16,15 @@ const CTRL_ATTR_MCAST_GRP_ID: u16 = 2;
 #[derive(Clone, Debug, PartialEq, Eq)]
 #[non_exhaustive]
 pub struct GenlCtrlMcastGroupSet {
+    /// Nested attribute type for this group, numbered from 1 by the kernel.
     pub index: u16,
+    /// Attributes describing the multicast group.
     pub attrs: Vec<GenlCtrlMcastGroupAttr>,
 }
 
 impl GenlCtrlMcastGroupSet {
+    /// Create a multicast group entry with the given nested attribute type and
+    /// attributes.
     pub fn new(index: u16, attrs: Vec<GenlCtrlMcastGroupAttr>) -> Self {
         Self { index, attrs }
     }
@@ -46,11 +50,19 @@ impl<'a> Parseable<NlaBuffer<'a>> for GenlCtrlMcastGroupSet {
     }
 }
 
+/// An attribute of a target family multicast group in
+/// `GenlCtrlMcastGroupSet` (`CTRL_ATTR_MCAST_GRP_*`).
 #[derive(Clone, Debug, PartialEq, Eq)]
 #[non_exhaustive]
 pub enum GenlCtrlMcastGroupAttr {
+    /// Multicast group name (`CTRL_ATTR_MCAST_GRP_NAME`).
+    ///
+    /// Names longer than `GENL_NAMSIZ - 1` bytes are rejected on parsing and
+    /// emission.
     Name(String),
+    /// Multicast group ID (`CTRL_ATTR_MCAST_GRP_ID`).
     Id(u32),
+    /// An attribute type not known to this crate, preserved verbatim.
     Other(DefaultNla),
 }
 

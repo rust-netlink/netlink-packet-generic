@@ -43,14 +43,22 @@ const NL_POLICY_BYTE_ORDER_BIG_ENDIAN: u32 = 1;
 
 // GenlCtrlPolicySet
 
+/// A policy entry inside [`super::GenlCtrlAttr::Policy`].
+///
+/// The kernel groups attributes into a policy and numbers policies in the
+/// dump. `index` is the policy index and is used as the nested attribute type.
 #[derive(Clone, Debug, PartialEq, Eq)]
 #[non_exhaustive]
 pub struct GenlCtrlPolicySet {
+    /// Policy index in the dump, used as the nested attribute type. Values
+    /// can be sparse.
     pub index: u16,
+    /// Attribute policies belonging to this policy.
     pub attrs: Vec<GenlCtrlPolicyEntry>,
 }
 
 impl GenlCtrlPolicySet {
+    /// Create a policy with the given policy index and attribute policies.
     pub fn new(index: u16, attrs: Vec<GenlCtrlPolicyEntry>) -> Self {
         Self { index, attrs }
     }
@@ -82,14 +90,23 @@ impl<'a> Parseable<NlaBuffer<'a>> for GenlCtrlPolicySet {
 
 // GenlCtrlPolicyEntry
 
+/// The policy for one attribute of the target family.
+///
+/// `index` is the target family's attribute type and is used as the nested
+/// attribute type.
 #[derive(Clone, Debug, PartialEq, Eq)]
 #[non_exhaustive]
 pub struct GenlCtrlPolicyEntry {
+    /// Target family attribute type, used as the nested attribute type.
+    /// Values can be sparse.
     pub index: u16,
+    /// Policy properties describing the attribute.
     pub attrs: Vec<GenlCtrlPolicy>,
 }
 
 impl GenlCtrlPolicyEntry {
+    /// Create an attribute policy entry with the given attribute type and
+    /// policy properties.
     pub fn new(index: u16, attrs: Vec<GenlCtrlPolicy>) -> Self {
         Self { index, attrs }
     }
@@ -121,21 +138,42 @@ impl<'a> Parseable<NlaBuffer<'a>> for GenlCtrlPolicyEntry {
 
 // GenlCtrlPolicy
 
+/// A property of an attribute policy (`NL_POLICY_TYPE_ATTR_*`).
 #[derive(Clone, Debug, PartialEq, Eq)]
 #[non_exhaustive]
 pub enum GenlCtrlPolicy {
+    /// Attribute data type (`NL_POLICY_TYPE_ATTR_TYPE`).
     Type(GenlCtrlPolicyType),
+    /// Minimum signed integer value (`NL_POLICY_TYPE_ATTR_MIN_VALUE_S`).
     MinValueSigned(i64),
+    /// Maximum signed integer value (`NL_POLICY_TYPE_ATTR_MAX_VALUE_S`).
     MaxValueSigned(i64),
+    /// Maximum unsigned integer value (`NL_POLICY_TYPE_ATTR_MAX_VALUE_U`).
     MaxValueUnsigned(u64),
+    /// Minimum unsigned integer value (`NL_POLICY_TYPE_ATTR_MIN_VALUE_U`).
     MinValueUnsigned(u64),
+    /// Minimum length for binary attributes
+    /// (`NL_POLICY_TYPE_ATTR_MIN_LENGTH`).
     MinLength(u32),
+    /// Maximum length for binary attributes
+    /// (`NL_POLICY_TYPE_ATTR_MAX_LENGTH`).
     MaxLength(u32),
+    /// Index of a nested policy (`NL_POLICY_TYPE_ATTR_POLICY_IDX`).
     PolicyIdx(u32),
+    /// Maximum attribute type in a nested policy
+    /// (`NL_POLICY_TYPE_ATTR_POLICY_MAXTYPE`).
     PolicyMaxType(u32),
+    /// Valid-bit mask for a bitfield32 attribute
+    /// (`NL_POLICY_TYPE_ATTR_BITFIELD32_MASK`).
     Bitfield32Mask(u32),
+    /// Valid-bit mask for unsigned integer attributes
+    /// (`NL_POLICY_TYPE_ATTR_MASK`).
     Mask(u64),
+    /// Byte order of an integer attribute
+    /// (`NL_POLICY_TYPE_ATTR_BYTE_ORDER`).
     ByteOrder(GenlCtrlPolicyByteOrder),
+    /// A policy property whose type is not known to this crate, preserved
+    /// verbatim.
     Other(DefaultNla),
 }
 
@@ -278,27 +316,50 @@ impl<'a> Parseable<NlaBuffer<'a>> for GenlCtrlPolicy {
     }
 }
 
+/// The data type of an attribute in a policy
+/// (`enum netlink_attribute_type`).
 #[derive(Copy, Clone, Debug, PartialEq, Eq)]
 #[non_exhaustive]
 pub enum GenlCtrlPolicyType {
+    /// Unused or invalid type (`NL_ATTR_TYPE_INVALID`).
     Invalid,
+    /// Presence-only flag attribute (`NL_ATTR_TYPE_FLAG`).
     Flag,
+    /// 8-bit unsigned integer attribute (`NL_ATTR_TYPE_U8`).
     U8,
+    /// 16-bit unsigned integer attribute (`NL_ATTR_TYPE_U16`).
     U16,
+    /// 32-bit unsigned integer attribute (`NL_ATTR_TYPE_U32`).
     U32,
+    /// 64-bit unsigned integer attribute (`NL_ATTR_TYPE_U64`).
     U64,
+    /// 8-bit signed integer attribute (`NL_ATTR_TYPE_S8`).
     S8,
+    /// 16-bit signed integer attribute (`NL_ATTR_TYPE_S16`).
     S16,
+    /// 32-bit signed integer attribute (`NL_ATTR_TYPE_S32`).
     S32,
+    /// 64-bit signed integer attribute (`NL_ATTR_TYPE_S64`).
     S64,
+    /// Binary data attribute (`NL_ATTR_TYPE_BINARY`).
     Binary,
+    /// String attribute (`NL_ATTR_TYPE_STRING`).
     String,
+    /// NUL-terminated string attribute (`NL_ATTR_TYPE_NUL_STRING`).
     NulString,
+    /// Nested attribute (`NL_ATTR_TYPE_NESTED`).
     Nested,
+    /// Nested array attribute (`NL_ATTR_TYPE_NESTED_ARRAY`).
     NestedArray,
+    /// `nla_bitfield32` attribute (`NL_ATTR_TYPE_BITFIELD32`).
     Bitfield32,
+    /// 32-bit or 64-bit signed integer aligned to 4 bytes
+    /// (`NL_ATTR_TYPE_SINT`).
     SInt,
+    /// 32-bit or 64-bit unsigned integer aligned to 4 bytes
+    /// (`NL_ATTR_TYPE_UINT`).
     UInt,
+    /// An attribute type not known to this crate, preserved verbatim.
     Other(u32),
 }
 

@@ -1,9 +1,9 @@
 // SPDX-License-Identifier: MIT
 
-//! Generic netlink controller implementation
+//! Generic netlink controller (`nlctrl`) family support.
 //!
-//! This module provides the definition of the controller packet.
-//! It also serves as an example for creating a generic family.
+//! This module defines the controller message, attributes, operations,
+//! multicast groups, and policy dump types.
 
 mod attr;
 mod mcast;
