@@ -8,7 +8,7 @@ use netlink_packet_generic::{
 };
 use netlink_sys::{Socket, SocketAddr};
 
-const NETLINK_GENERIC: isize = 16;
+const NETLINK_GENERIC: i32 = 16;
 
 fn main() {
     let socket = Socket::new(NETLINK_GENERIC).unwrap();
