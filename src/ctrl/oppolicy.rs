@@ -14,15 +14,12 @@ const CTRL_ATTR_POLICY_DUMP: u16 = 2;
 #[non_exhaustive]
 pub struct GenlCtrlOpPolicy {
     pub cmd: GenlCtrlCmd,
-    pub policy_idx: Vec<GenlCtrlOpPolicyIndex>,
+    pub attrs: Vec<GenlCtrlOpPolicyIndex>,
 }
 
 impl GenlCtrlOpPolicy {
-    pub fn new(
-        cmd: GenlCtrlCmd,
-        policy_idx: Vec<GenlCtrlOpPolicyIndex>,
-    ) -> Self {
-        Self { cmd, policy_idx }
+    pub fn new(cmd: GenlCtrlCmd, attrs: Vec<GenlCtrlOpPolicyIndex>) -> Self {
+        Self { cmd, attrs }
     }
 }
 
@@ -32,7 +29,7 @@ impl Nla for GenlCtrlOpPolicy {
     }
 
     fn emit_value(&self, out: &mut EmitWriter<'_>) -> Result<(), EncodeError> {
-        self.policy_idx.as_slice().emit_nested(out)
+        self.attrs.as_slice().emit_nested(out)
     }
 
     fn is_nested(&self) -> bool {
@@ -42,7 +39,7 @@ impl Nla for GenlCtrlOpPolicy {
 
 impl<'a> Parseable<NlaBuffer<'a>> for GenlCtrlOpPolicy {
     fn parse(buf: &NlaBuffer<'a>) -> Result<Self, DecodeError> {
-        let policy_idx = NlasIterator::new(buf.value())?
+        let attrs = NlasIterator::new(buf.value())?
             .map(|nla| GenlCtrlOpPolicyIndex::parse(&nla))
             .collect::<Result<Vec<_>, _>>()
             .context("failed to parse GenlCtrlOpPolicy")?;
@@ -56,7 +53,7 @@ impl<'a> Parseable<NlaBuffer<'a>> for GenlCtrlOpPolicy {
                     ))
                 },
             )?),
-            policy_idx,
+            attrs,
         })
     }
 }

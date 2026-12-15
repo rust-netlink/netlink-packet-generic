@@ -44,7 +44,7 @@ fn main() {
                 NetlinkPayload::Done(_) => break 'outer,
                 NetlinkPayload::InnerMessage(genlmsg) => {
                     if GenlCtrlCmd::NewFamily == genlmsg.payload.cmd {
-                        print_entry(genlmsg.payload.nlas);
+                        print_entry(genlmsg.payload.attrs);
                     }
                 }
                 NetlinkPayload::Error(err) => {

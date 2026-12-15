@@ -93,15 +93,15 @@ pub struct GenlCtrlMessage {
     /// Command code of this message
     pub cmd: GenlCtrlCmd,
     /// Netlink attributes in this message
-    pub nlas: Vec<GenlCtrlAttr>,
+    pub attrs: Vec<GenlCtrlAttr>,
 }
 
 impl GenlCtrlMessage {
     /// Netlink family ID of the generic netlink controller.
     pub const FAMILY_ID: u16 = 16;
 
-    pub fn new(cmd: GenlCtrlCmd, nlas: Vec<GenlCtrlAttr>) -> Self {
-        Self { cmd, nlas }
+    pub fn new(cmd: GenlCtrlCmd, attrs: Vec<GenlCtrlAttr>) -> Self {
+        Self { cmd, attrs }
     }
 }
 
@@ -125,7 +125,7 @@ impl GenlFamily for GenlCtrlMessage {
 
 impl Emitable for GenlCtrlMessage {
     fn emit_value(&self, out: &mut EmitWriter<'_>) -> Result<(), EncodeError> {
-        self.nlas.as_slice().emit_nested(out)
+        self.attrs.as_slice().emit_nested(out)
     }
 }
 
@@ -136,18 +136,18 @@ impl ParseableParametrized<[u8], GenlHeader> for GenlCtrlMessage {
     ) -> Result<Self, DecodeError> {
         Ok(Self {
             cmd: header.cmd.into(),
-            nlas: parse_ctrlnlas(buf)?,
+            attrs: parse_ctrl_attrs(buf)?,
         })
     }
 }
 
-fn parse_ctrlnlas(buf: &[u8]) -> Result<Vec<GenlCtrlAttr>, DecodeError> {
-    let nlas = NlasIterator::new(buf)?
+fn parse_ctrl_attrs(buf: &[u8]) -> Result<Vec<GenlCtrlAttr>, DecodeError> {
+    let attrs = NlasIterator::new(buf)?
         .map(|nla| GenlCtrlAttr::parse(&nla))
         .collect::<Result<Vec<_>, _>>()
         .context("failed to parse control message attributes")?;
 
-    Ok(nlas)
+    Ok(attrs)
 }
 
 #[cfg(test)]
@@ -202,6 +202,6 @@ mod tests {
         )
         .unwrap();
         assert_eq!(parsed.cmd, GenlCtrlCmd::Other(200));
-        assert!(parsed.nlas.is_empty());
+        assert!(parsed.attrs.is_empty());
     }
 }
