@@ -20,31 +20,40 @@ const CTRL_CMD_DELMCAST_GRP: u8 = 8;
 const CTRL_CMD_GETMCAST_GRP: u8 = 9;
 const CTRL_CMD_GETPOLICY: u8 = 10;
 
-/// Command code definition of Netlink controller (nlctrl) family
+/// Commands and notifications of the generic netlink controller (`nlctrl`)
+/// family (`CTRL_CMD_*`).
 #[derive(Clone, Copy, Debug, PartialEq, Eq)]
 #[non_exhaustive]
 pub enum GenlCtrlCmd {
-    /// Notify from event
+    /// Notification that a family was registered (`CTRL_CMD_NEWFAMILY`).
     NewFamily,
-    /// Notify from event
+    /// Notification that a family was unregistered (`CTRL_CMD_DELFAMILY`).
     DelFamily,
-    /// Request to get family info
+    /// Request information about a family or dump all families
+    /// (`CTRL_CMD_GETFAMILY`).
     GetFamily,
-    /// Currently unused
+    /// Reserved controller command; not implemented by the kernel
+    /// (`CTRL_CMD_NEWOPS`).
     NewOps,
-    /// Currently unused
+    /// Reserved controller command; not implemented by the kernel
+    /// (`CTRL_CMD_DELOPS`).
     DelOps,
-    /// Currently unused
+    /// Reserved controller command; not implemented by the kernel
+    /// (`CTRL_CMD_GETOPS`).
     GetOps,
-    /// Notify from event
+    /// Notification that a multicast group was added
+    /// (`CTRL_CMD_NEWMCAST_GRP`).
     NewMcastGrp,
-    /// Notify from event
+    /// Notification that a multicast group was removed
+    /// (`CTRL_CMD_DELMCAST_GRP`).
     DelMcastGrp,
-    /// Currently unused
+    /// Reserved controller command; not implemented by the kernel
+    /// (`CTRL_CMD_GETMCAST_GRP`).
     GetMcastGrp,
-    /// Request to get family policy
+    /// Request the attribute policy of a family or operation
+    /// (`CTRL_CMD_GETPOLICY`).
     GetPolicy,
-    /// A command code that is not known to this crate
+    /// A command code not known to this crate, preserved verbatim.
     Other(u8),
 }
 
@@ -86,20 +95,26 @@ impl From<u8> for GenlCtrlCmd {
     }
 }
 
-/// Payload of generic netlink controller
+/// Payload of the generic netlink controller (`nlctrl`) family.
+///
+/// The kernel's controller family has version 2, but outgoing controller
+/// requests use version 0, matching iproute2. [`GenlFamily::version()`] for
+/// this type therefore returns 0.
 #[derive(Clone, Debug, PartialEq, Eq)]
 #[non_exhaustive]
 pub struct GenlCtrlMessage {
-    /// Command code of this message
+    /// Controller command or notification code.
     pub cmd: GenlCtrlCmd,
-    /// Netlink attributes in this message
+    /// Controller attributes carried by this message.
     pub attrs: Vec<GenlCtrlAttr>,
 }
 
 impl GenlCtrlMessage {
-    /// Netlink family ID of the generic netlink controller.
+    /// Reserved family ID of the generic netlink controller
+    /// (`GENL_ID_CTRL`, 16).
     pub const FAMILY_ID: u16 = 16;
 
+    /// Create a controller message from a command and attributes.
     pub fn new(cmd: GenlCtrlCmd, attrs: Vec<GenlCtrlAttr>) -> Self {
         Self { cmd, attrs }
     }

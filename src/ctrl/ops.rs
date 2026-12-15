@@ -17,6 +17,8 @@ const GENL_UNS_ADMIN_PERM: u32 = 0x10;
 
 bitflags! {
     /// Flags of a generic netlink operation.
+    ///
+    /// Unknown bits are retained when parsing.
     #[derive(Clone, Copy, Debug, PartialEq, Eq)]
     #[non_exhaustive]
     pub struct GenlCtrlOpFlags: u32 {
@@ -41,11 +43,16 @@ bitflags! {
 #[derive(Clone, Debug, PartialEq, Eq)]
 #[non_exhaustive]
 pub struct GenlCtrlOpSet {
+    /// Nested attribute type for this operation, numbered from 1 by the
+    /// kernel.
     pub index: u16,
+    /// Attributes describing the operation.
     pub attrs: Vec<GenlCtrlOpAttr>,
 }
 
 impl GenlCtrlOpSet {
+    /// Create an operation entry with the given nested attribute type and
+    /// attributes.
     pub fn new(index: u16, attrs: Vec<GenlCtrlOpAttr>) -> Self {
         Self { index, attrs }
     }
@@ -71,11 +78,16 @@ impl<'a> Parseable<NlaBuffer<'a>> for GenlCtrlOpSet {
     }
 }
 
+/// An attribute of a target family operation in `GenlCtrlOpSet`
+/// (`CTRL_ATTR_OP_*`).
 #[derive(Clone, Debug, PartialEq, Eq)]
 #[non_exhaustive]
 pub enum GenlCtrlOpAttr {
+    /// Target family operation code (`CTRL_ATTR_OP_ID`).
     Id(u32),
+    /// Operation capability and permission flags (`CTRL_ATTR_OP_FLAGS`).
     Flags(GenlCtrlOpFlags),
+    /// An attribute type not known to this crate, preserved verbatim.
     Other(DefaultNla),
 }
 

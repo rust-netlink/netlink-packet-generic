@@ -69,19 +69,43 @@ pub(crate) fn parse_nl_string(payload: &[u8]) -> Result<String, DecodeError> {
     Ok(value)
 }
 
+/// Attributes and metadata sent to or returned by the generic netlink
+/// controller (`nlctrl`) family (`CTRL_ATTR_*`).
+///
+/// Unknown attribute types are preserved in [`GenlCtrlAttr::Other`], including
+/// their raw NLA type flags.
 #[derive(Clone, Debug, PartialEq, Eq)]
 #[non_exhaustive]
 pub enum GenlCtrlAttr {
+    /// Target family ID (`CTRL_ATTR_FAMILY_ID`).
     FamilyId(u16),
+    /// Target family name (`CTRL_ATTR_FAMILY_NAME`).
+    ///
+    /// Names longer than `GENL_NAMSIZ - 1` bytes are rejected on parsing and
+    /// emission.
     FamilyName(String),
+    /// Target family protocol version (`CTRL_ATTR_VERSION`).
     Version(u32),
+    /// Length in bytes of the target family's fixed header
+    /// (`CTRL_ATTR_HDRSIZE`).
     HdrSize(u32),
+    /// Highest attribute type understood by the target family
+    /// (`CTRL_ATTR_MAXATTR`).
     MaxAttr(u32),
+    /// Operations supported by the target family (`CTRL_ATTR_OPS`).
     Ops(Vec<GenlCtrlOpSet>),
+    /// Multicast groups registered by the target family
+    /// (`CTRL_ATTR_MCAST_GROUPS`).
     McastGroups(Vec<GenlCtrlMcastGroupSet>),
+    /// Attribute policies of the target family (`CTRL_ATTR_POLICY`).
     Policy(Vec<GenlCtrlPolicySet>),
+    /// Mapping from target family operation codes to policy indices
+    /// (`CTRL_ATTR_OP_POLICY`).
     OpPolicy(Vec<GenlCtrlOpPolicy>),
+    /// Target family operation code used to filter a policy dump
+    /// (`CTRL_ATTR_OP`).
     Op(u32),
+    /// An attribute type not known to this crate, preserved verbatim.
     Other(DefaultNla),
 }
 
