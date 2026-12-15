@@ -45,7 +45,7 @@ pub enum GenlCtrlCmd {
     /// Request to get family policy
     GetPolicy,
     /// A command code that is not known to this crate
-    Unknown(u8),
+    Other(u8),
 }
 
 impl From<GenlCtrlCmd> for u8 {
@@ -62,7 +62,7 @@ impl From<GenlCtrlCmd> for u8 {
             DelMcastGrp => CTRL_CMD_DELMCAST_GRP,
             GetMcastGrp => CTRL_CMD_GETMCAST_GRP,
             GetPolicy => CTRL_CMD_GETPOLICY,
-            Unknown(cmd) => cmd,
+            Other(cmd) => cmd,
         }
     }
 }
@@ -81,7 +81,7 @@ impl From<u8> for GenlCtrlCmd {
             CTRL_CMD_DELMCAST_GRP => DelMcastGrp,
             CTRL_CMD_GETMCAST_GRP => GetMcastGrp,
             CTRL_CMD_GETPOLICY => GetPolicy,
-            cmd => Unknown(cmd),
+            cmd => Other(cmd),
         }
     }
 }
@@ -186,7 +186,7 @@ mod tests {
     fn unknown_ctrl_cmd_is_preserved() {
         for value in [0, 200] {
             let cmd = GenlCtrlCmd::from(value);
-            assert_eq!(cmd, GenlCtrlCmd::Unknown(value));
+            assert_eq!(cmd, GenlCtrlCmd::Other(value));
             assert_eq!(u8::from(cmd), value);
         }
     }
@@ -201,7 +201,7 @@ mod tests {
             },
         )
         .unwrap();
-        assert_eq!(parsed.cmd, GenlCtrlCmd::Unknown(200));
+        assert_eq!(parsed.cmd, GenlCtrlCmd::Other(200));
         assert!(parsed.nlas.is_empty());
     }
 }

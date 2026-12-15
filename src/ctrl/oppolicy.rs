@@ -66,7 +66,7 @@ impl<'a> Parseable<NlaBuffer<'a>> for GenlCtrlOpPolicy {
 pub enum GenlCtrlOpPolicyIndex {
     Do(u32),
     Dump(u32),
-    Unknown(DefaultNla),
+    Other(DefaultNla),
 }
 
 impl Nla for GenlCtrlOpPolicyIndex {
@@ -75,7 +75,7 @@ impl Nla for GenlCtrlOpPolicyIndex {
         match self {
             Do(_) => CTRL_ATTR_POLICY_DO,
             Dump(_) => CTRL_ATTR_POLICY_DUMP,
-            Unknown(nla) => nla.kind(),
+            Other(nla) => nla.kind(),
         }
     }
 
@@ -84,7 +84,7 @@ impl Nla for GenlCtrlOpPolicyIndex {
         match self {
             Do(v) => append_u32(out, *v),
             Dump(v) => append_u32(out, *v),
-            Unknown(nla) => append_bytes(out, nla.value()),
+            Other(nla) => append_bytes(out, nla.value()),
         }
         Ok(())
     }
@@ -102,7 +102,7 @@ impl<'a> Parseable<NlaBuffer<'a>> for GenlCtrlOpPolicyIndex {
                 parse_u32(payload)
                     .context("invalid CTRL_ATTR_POLICY_DUMP value")?,
             ),
-            _ => Self::Unknown(DefaultNla::parse(buf)?),
+            _ => Self::Other(DefaultNla::parse(buf)?),
         })
     }
 }

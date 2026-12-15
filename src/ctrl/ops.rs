@@ -76,7 +76,7 @@ impl<'a> Parseable<NlaBuffer<'a>> for GenlCtrlOpSet {
 pub enum GenlCtrlOp {
     Id(u32),
     Flags(GenlCtrlOpFlags),
-    Unknown(DefaultNla),
+    Other(DefaultNla),
 }
 
 impl Nla for GenlCtrlOp {
@@ -85,7 +85,7 @@ impl Nla for GenlCtrlOp {
         match self {
             Id(_) => CTRL_ATTR_OP_ID,
             Flags(_) => CTRL_ATTR_OP_FLAGS,
-            Unknown(nla) => nla.kind(),
+            Other(nla) => nla.kind(),
         }
     }
 
@@ -94,7 +94,7 @@ impl Nla for GenlCtrlOp {
         match self {
             Id(v) => append_u32(out, *v),
             Flags(v) => append_u32(out, v.bits()),
-            Unknown(nla) => append_bytes(out, nla.value()),
+            Other(nla) => append_bytes(out, nla.value()),
         }
         Ok(())
     }
@@ -113,7 +113,7 @@ impl<'a> Parseable<NlaBuffer<'a>> for GenlCtrlOp {
                         .context("invalid CTRL_ATTR_OP_FLAGS value")?,
                 ))
             }
-            _ => Self::Unknown(DefaultNla::parse(buf)?),
+            _ => Self::Other(DefaultNla::parse(buf)?),
         })
     }
 }
