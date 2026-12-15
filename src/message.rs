@@ -74,7 +74,7 @@ where
         Self {
             header: GenlHeader {
                 cmd: payload.command(),
-                version: F::version(),
+                version: F::outbound_version(),
             },
             payload,
             family_id: F::static_family_id().unwrap_or(0),
@@ -96,13 +96,14 @@ where
 
     /// Synchronize the header with the payload's [`GenlFamily`] metadata.
     ///
-    /// Copies [`GenlFamily::command()`] and [`GenlFamily::version()`] into
-    /// the header. [`GenlMessage::from_payload()`] already performs this, but
-    /// call this method if the payload was mutated or the header was replaced
+    /// Copies [`GenlFamily::command()`] and
+    /// [`GenlFamily::outbound_version()`] into the header.
+    /// [`GenlMessage::from_payload()`] already performs this, but call this
+    /// method if the payload was mutated or the header was replaced
     /// afterwards.
     pub fn finalize(&mut self) {
         self.header.cmd = self.payload.command();
-        self.header.version = F::version();
+        self.header.version = F::outbound_version();
     }
 
     /// Return the effective family ID used as the netlink message type.
@@ -193,7 +194,7 @@ mod tests {
             self.cmd
         }
 
-        fn version() -> u8 {
+        fn outbound_version() -> u8 {
             1
         }
     }

@@ -6,8 +6,8 @@
 ///
 /// A family payload provides the metadata needed to build the netlink
 /// (`nlmsghdr`) and generic netlink (`genlmsghdr`) headers: the family name,
-/// optional static family ID, and default protocol version, plus the command
-/// for each message.
+/// optional static family ID, and the protocol version written to outbound
+/// messages, plus the command for each message.
 ///
 /// See [`crate::GenlCtrlMessage`] for an example implementation.
 pub trait GenlFamily {
@@ -31,7 +31,13 @@ pub trait GenlFamily {
     /// The value is written to the generic netlink header's `cmd` field.
     fn command(&self) -> u8;
 
-    /// Return the default protocol version used in the generic netlink header
-    /// of outbound messages.
-    fn version() -> u8;
+    /// Return the protocol version written to the generic netlink header of
+    /// outbound messages.
+    ///
+    /// This is not necessarily the family version registered in the kernel
+    /// (reported as `CTRL_ATTR_VERSION`). For example, the kernel registers
+    /// `nlctrl` with version 2, but controller requests conventionally use
+    /// version 0. Parsed messages keep the version received from the peer in
+    /// [`crate::GenlHeader::version`].
+    fn outbound_version() -> u8;
 }
