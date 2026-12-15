@@ -188,9 +188,9 @@ impl<'a> Parseable<NlaBuffer<'a>> for GenlCtrlAttr {
 #[cfg(test)]
 mod tests {
     use super::*;
-    use crate::ctrl::mcast::GenlCtrlMcastGroup;
+    use crate::ctrl::mcast::GenlCtrlMcastGroupAttr;
     use crate::ctrl::oppolicy::GenlCtrlOpPolicyIndex;
-    use crate::ctrl::ops::{GenlCtrlOp, GenlCtrlOpFlags};
+    use crate::ctrl::ops::{GenlCtrlOpAttr, GenlCtrlOpFlags};
     use crate::ctrl::policy::{
         GenlCtrlPolicy, GenlCtrlPolicyEntry, GenlCtrlPolicyType,
     };
@@ -221,8 +221,8 @@ mod tests {
             GenlCtrlAttr::McastGroups(vec![GenlCtrlMcastGroupSet::new(
                 1,
                 vec![
-                    GenlCtrlMcastGroup::Id(1),
-                    GenlCtrlMcastGroup::Name("test".to_string()),
+                    GenlCtrlMcastGroupAttr::Id(1),
+                    GenlCtrlMcastGroupAttr::Name("test".to_string()),
                 ],
             )]);
         assert_eq!(expected_attr, result_attr);
@@ -235,15 +235,15 @@ mod tests {
             GenlCtrlMcastGroupSet::new(
                 1,
                 vec![
-                    GenlCtrlMcastGroup::Id(7),
-                    GenlCtrlMcastGroup::Name("group1".to_string()),
+                    GenlCtrlMcastGroupAttr::Id(7),
+                    GenlCtrlMcastGroupAttr::Name("group1".to_string()),
                 ],
             ),
             GenlCtrlMcastGroupSet::new(
                 2,
                 vec![
-                    GenlCtrlMcastGroup::Id(8),
-                    GenlCtrlMcastGroup::Name("group2".to_string()),
+                    GenlCtrlMcastGroupAttr::Id(8),
+                    GenlCtrlMcastGroupAttr::Name("group2".to_string()),
                 ],
             ),
         ]);
@@ -297,8 +297,8 @@ mod tests {
         let expected_attr = GenlCtrlAttr::Ops(vec![GenlCtrlOpSet::new(
             0,
             vec![
-                GenlCtrlOp::Id(1),
-                GenlCtrlOp::Flags(GenlCtrlOpFlags::from_bits_retain(123)),
+                GenlCtrlOpAttr::Id(1),
+                GenlCtrlOpAttr::Flags(GenlCtrlOpFlags::from_bits_retain(123)),
             ],
         )]);
         assert_eq!(expected_attr, result_attr);
@@ -311,15 +311,19 @@ mod tests {
             GenlCtrlOpSet::new(
                 1,
                 vec![
-                    GenlCtrlOp::Id(1),
-                    GenlCtrlOp::Flags(GenlCtrlOpFlags::from_bits_retain(11)),
+                    GenlCtrlOpAttr::Id(1),
+                    GenlCtrlOpAttr::Flags(GenlCtrlOpFlags::from_bits_retain(
+                        11,
+                    )),
                 ],
             ),
             GenlCtrlOpSet::new(
                 2,
                 vec![
-                    GenlCtrlOp::Id(3),
-                    GenlCtrlOp::Flags(GenlCtrlOpFlags::from_bits_retain(33)),
+                    GenlCtrlOpAttr::Id(3),
+                    GenlCtrlOpAttr::Flags(GenlCtrlOpFlags::from_bits_retain(
+                        33,
+                    )),
                 ],
             ),
         ]);
@@ -420,7 +424,7 @@ mod tests {
 #[cfg(test)]
 mod string_validation_tests {
     use super::*;
-    use crate::ctrl::mcast::GenlCtrlMcastGroup;
+    use crate::ctrl::mcast::GenlCtrlMcastGroupAttr;
 
     fn max_name_len() -> usize {
         // GENL_NAMSIZ includes the trailing NUL.
@@ -473,7 +477,7 @@ mod string_validation_tests {
     #[test]
     fn mcast_name_rejects_interior_nul() {
         let mut buf = Vec::new();
-        let err = GenlCtrlMcastGroup::Name("foo\0bar".to_string())
+        let err = GenlCtrlMcastGroupAttr::Name("foo\0bar".to_string())
             .emit(&mut buf)
             .unwrap_err();
         assert_eq!(err.kind(), EncodeErrorKind::InvalidValue);
@@ -483,19 +487,20 @@ mod string_validation_tests {
     #[test]
     fn mcast_name_accepts_maximum_length() {
         let name = "a".repeat(max_name_len());
-        let attr = GenlCtrlMcastGroup::Name(name.clone());
+        let attr = GenlCtrlMcastGroupAttr::Name(name.clone());
         let mut buf = Vec::new();
         attr.emit(&mut buf).unwrap();
 
-        let parsed = GenlCtrlMcastGroup::parse(&NlaBuffer::new(&buf).unwrap())
-            .expect("failed to parse maximum-length mcast name");
-        assert_eq!(parsed, GenlCtrlMcastGroup::Name(name));
+        let parsed =
+            GenlCtrlMcastGroupAttr::parse(&NlaBuffer::new(&buf).unwrap())
+                .expect("failed to parse maximum-length mcast name");
+        assert_eq!(parsed, GenlCtrlMcastGroupAttr::Name(name));
     }
 
     #[test]
     fn mcast_name_rejects_over_length() {
         let mut buf = Vec::new();
-        let err = GenlCtrlMcastGroup::Name("a".repeat(max_name_len() + 1))
+        let err = GenlCtrlMcastGroupAttr::Name("a".repeat(max_name_len() + 1))
             .emit(&mut buf)
             .unwrap_err();
         assert!(err.is_too_large());
@@ -504,12 +509,13 @@ mod string_validation_tests {
 
     #[test]
     fn mcast_name_round_trip() {
-        let attr = GenlCtrlMcastGroup::Name("scan".to_string());
+        let attr = GenlCtrlMcastGroupAttr::Name("scan".to_string());
         let mut buf = Vec::new();
         attr.emit(&mut buf).unwrap();
 
-        let parsed = GenlCtrlMcastGroup::parse(&NlaBuffer::new(&buf).unwrap())
-            .expect("failed to parse mcast name");
+        let parsed =
+            GenlCtrlMcastGroupAttr::parse(&NlaBuffer::new(&buf).unwrap())
+                .expect("failed to parse mcast name");
         assert_eq!(parsed, attr);
     }
 
@@ -536,7 +542,7 @@ mod string_validation_tests {
         value.push(0);
         let bytes = nla_bytes(1, &value);
         let result =
-            GenlCtrlMcastGroup::parse(&NlaBuffer::new(&bytes).unwrap());
+            GenlCtrlMcastGroupAttr::parse(&NlaBuffer::new(&bytes).unwrap());
         assert!(result.is_err());
     }
 }
@@ -678,9 +684,9 @@ mod policy_tests {
 #[cfg(test)]
 mod unknown_attr_tests {
     use super::*;
-    use crate::ctrl::mcast::GenlCtrlMcastGroup;
+    use crate::ctrl::mcast::GenlCtrlMcastGroupAttr;
     use crate::ctrl::oppolicy::GenlCtrlOpPolicyIndex;
-    use crate::ctrl::ops::GenlCtrlOp;
+    use crate::ctrl::ops::GenlCtrlOpAttr;
     use netlink_packet_core::{NLA_F_NESTED, NLA_F_NET_BYTEORDER};
 
     #[test]
@@ -716,14 +722,14 @@ mod unknown_attr_tests {
         let buffer = NlaBuffer::new(&bytes).unwrap();
         let expected = DefaultNla::new(4242, vec![1, 2, 3, 4]);
 
-        let mcast = GenlCtrlMcastGroup::parse(&buffer).unwrap();
-        assert_eq!(mcast, GenlCtrlMcastGroup::Other(expected.clone()));
+        let mcast = GenlCtrlMcastGroupAttr::parse(&buffer).unwrap();
+        assert_eq!(mcast, GenlCtrlMcastGroupAttr::Other(expected.clone()));
         let mut emitted = Vec::new();
         mcast.emit(&mut emitted).unwrap();
         assert_eq!(emitted, bytes);
 
-        let op = GenlCtrlOp::parse(&buffer).unwrap();
-        assert_eq!(op, GenlCtrlOp::Other(expected.clone()));
+        let op = GenlCtrlOpAttr::parse(&buffer).unwrap();
+        assert_eq!(op, GenlCtrlOpAttr::Other(expected.clone()));
         let mut emitted = Vec::new();
         op.emit(&mut emitted).unwrap();
         assert_eq!(emitted, bytes);

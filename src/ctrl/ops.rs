@@ -42,11 +42,11 @@ bitflags! {
 #[non_exhaustive]
 pub struct GenlCtrlOpSet {
     pub index: u16,
-    pub attrs: Vec<GenlCtrlOp>,
+    pub attrs: Vec<GenlCtrlOpAttr>,
 }
 
 impl GenlCtrlOpSet {
-    pub fn new(index: u16, attrs: Vec<GenlCtrlOp>) -> Self {
+    pub fn new(index: u16, attrs: Vec<GenlCtrlOpAttr>) -> Self {
         Self { index, attrs }
     }
 }
@@ -65,7 +65,7 @@ impl<'a> Parseable<NlaBuffer<'a>> for GenlCtrlOpSet {
     fn parse(buf: &NlaBuffer<'a>) -> Result<Self, DecodeError> {
         Ok(Self {
             index: buf.kind_bare(),
-            attrs: Vec::<GenlCtrlOp>::parse(buf)
+            attrs: Vec::<GenlCtrlOpAttr>::parse(buf)
                 .context("failed to parse generic netlink operation")?,
         })
     }
@@ -73,15 +73,15 @@ impl<'a> Parseable<NlaBuffer<'a>> for GenlCtrlOpSet {
 
 #[derive(Clone, Debug, PartialEq, Eq)]
 #[non_exhaustive]
-pub enum GenlCtrlOp {
+pub enum GenlCtrlOpAttr {
     Id(u32),
     Flags(GenlCtrlOpFlags),
     Other(DefaultNla),
 }
 
-impl Nla for GenlCtrlOp {
+impl Nla for GenlCtrlOpAttr {
     fn kind(&self) -> u16 {
-        use GenlCtrlOp::*;
+        use GenlCtrlOpAttr::*;
         match self {
             Id(_) => CTRL_ATTR_OP_ID,
             Flags(_) => CTRL_ATTR_OP_FLAGS,
@@ -90,7 +90,7 @@ impl Nla for GenlCtrlOp {
     }
 
     fn emit_value(&self, out: &mut EmitWriter<'_>) -> Result<(), EncodeError> {
-        use GenlCtrlOp::*;
+        use GenlCtrlOpAttr::*;
         match self {
             Id(v) => append_u32(out, *v),
             Flags(v) => append_u32(out, v.bits()),
@@ -100,7 +100,7 @@ impl Nla for GenlCtrlOp {
     }
 }
 
-impl<'a> Parseable<NlaBuffer<'a>> for GenlCtrlOp {
+impl<'a> Parseable<NlaBuffer<'a>> for GenlCtrlOpAttr {
     fn parse(buf: &NlaBuffer<'a>) -> Result<Self, DecodeError> {
         let payload = buf.value();
         Ok(match buf.kind_bare() {

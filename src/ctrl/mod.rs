@@ -13,10 +13,10 @@ mod ops;
 mod policy;
 
 pub use self::attr::GenlCtrlAttr;
-pub use self::mcast::{GenlCtrlMcastGroup, GenlCtrlMcastGroupSet};
+pub use self::mcast::{GenlCtrlMcastGroupAttr, GenlCtrlMcastGroupSet};
 pub use self::message::{GenlCtrlCmd, GenlCtrlMessage};
 pub use self::oppolicy::{GenlCtrlOpPolicy, GenlCtrlOpPolicyIndex};
-pub use self::ops::{GenlCtrlOp, GenlCtrlOpFlags, GenlCtrlOpSet};
+pub use self::ops::{GenlCtrlOpAttr, GenlCtrlOpFlags, GenlCtrlOpSet};
 pub use self::policy::{
     GenlCtrlPolicy, GenlCtrlPolicyByteOrder, GenlCtrlPolicyEntry,
     GenlCtrlPolicySet, GenlCtrlPolicyType,
