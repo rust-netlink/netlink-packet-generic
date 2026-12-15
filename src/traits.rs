@@ -5,9 +5,9 @@
 /// Trait implemented by generic netlink family payloads.
 ///
 /// A family payload provides the metadata needed to build the netlink
-/// (`nlmsghdr`) and generic netlink (`genlmsghdr`) headers: the family name
-/// and optional static family ID, plus the command and version for each
-/// message.
+/// (`nlmsghdr`) and generic netlink (`genlmsghdr`) headers: the family name,
+/// optional static family ID, and default protocol version, plus the command
+/// for each message.
 ///
 /// See [`crate::GenlCtrlMessage`] for an example implementation.
 pub trait GenlFamily {
@@ -18,12 +18,12 @@ pub trait GenlFamily {
 
     /// Return a statically assigned family ID.
     ///
-    /// The default implementation returns `0` (`GENL_ID_GENERATE`), meaning
-    /// the kernel dynamically assigns the family ID. Implement this method
-    /// only for families with a reserved static ID, such as the `nlctrl`
-    /// controller family (ID 16).
-    fn family_id(&self) -> u16 {
-        0
+    /// Returning `None`, the default, means the kernel dynamically assigns the
+    /// family ID (`GENL_ID_GENERATE`). Implement this method only for families
+    /// with a reserved static ID, such as the `nlctrl` controller family
+    /// (ID 16).
+    fn static_family_id() -> Option<u16> {
+        None
     }
 
     /// Return the operation code of the current message.
@@ -31,6 +31,7 @@ pub trait GenlFamily {
     /// The value is written to the generic netlink header's `cmd` field.
     fn command(&self) -> u8;
 
-    /// Return the protocol version used in the generic netlink header.
-    fn version(&self) -> u8;
+    /// Return the default protocol version used in the generic netlink header
+    /// of outbound messages.
+    fn version() -> u8;
 }

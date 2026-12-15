@@ -125,15 +125,15 @@ impl GenlFamily for GenlCtrlMessage {
         "nlctrl"
     }
 
-    fn family_id(&self) -> u16 {
-        Self::FAMILY_ID
+    fn static_family_id() -> Option<u16> {
+        Some(Self::FAMILY_ID)
     }
 
     fn command(&self) -> u8 {
         self.cmd.into()
     }
 
-    fn version(&self) -> u8 {
+    fn version() -> u8 {
         0
     }
 }
@@ -168,13 +168,21 @@ fn parse_ctrl_attrs(buf: &[u8]) -> Result<Vec<GenlCtrlAttr>, DecodeError> {
 #[cfg(test)]
 mod tests {
     use super::*;
+    use crate::GenlMessage;
 
     #[test]
     fn ctrl_family_id_is_static() {
         assert_eq!(GenlCtrlMessage::FAMILY_ID, 16);
         assert_eq!(
-            GenlCtrlMessage::new(GenlCtrlCmd::GetFamily, Vec::new())
-                .family_id(),
+            GenlCtrlMessage::static_family_id(),
+            Some(GenlCtrlMessage::FAMILY_ID)
+        );
+        assert_eq!(
+            GenlMessage::from_payload(GenlCtrlMessage::new(
+                GenlCtrlCmd::GetFamily,
+                Vec::new()
+            ))
+            .family_id(),
             GenlCtrlMessage::FAMILY_ID
         );
     }
