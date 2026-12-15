@@ -15,28 +15,43 @@ use netlink_packet_core::{
 ///
 /// `F` is the family payload type. `GenlMessage<F>` can be serialized when
 /// `F` implements [`GenlFamily`] and [`Emitable`], and deserialized when `F`
-/// implements [`ParseableParametrized<[u8], GenlHeader>`](ParseableParametrized).
+/// implements [`GenlFamily`] and
+/// [`ParseableParametrized<[u8], GenlHeader>`](ParseableParametrized).
 ///
 /// # Equality
 ///
 /// The derived `PartialEq` and `Eq` implementations compare every field,
-/// including the resolved family ID. Two messages that differ only in their
-/// resolved family ID are therefore not equal.
+/// including the effective family ID. Static family IDs are canonicalized when
+/// messages are constructed or parsed, so equivalent static-family messages
+/// compare equal.
 #[derive(Clone, Debug, PartialEq, Eq)]
 pub struct GenlMessage<F> {
     /// Generic netlink header for this message.
     pub header: GenlHeader,
     /// Family-specific message payload.
     pub payload: F,
-    resolved_family_id: u16,
+    family_id: u16,
 }
 
 impl<F> GenlMessage<F> {
+    /// Consume this message and return its header, payload, and effective
+    /// family ID as `(header, payload, family_id)`.
+    ///
+    /// The family ID is `0` for an unresolved dynamic family.
+    pub fn into_parts(self) -> (GenlHeader, F, u16) {
+        (self.header, self.payload, self.family_id)
+    }
+}
+
+impl<F> GenlMessage<F>
+where
+    F: GenlFamily,
+{
     /// Construct a message from its header, payload, and resolved family ID.
     ///
-    /// `resolved_family_id` is only used when the payload's
-    /// [`GenlFamily::static_family_id()`] returns `None`; a static family ID
-    /// takes precedence.
+    /// `resolved_family_id` is used only when the payload's
+    /// [`GenlFamily::static_family_id()`] returns `None`. For a static family,
+    /// the static ID is stored as the effective family ID.
     pub fn new(
         header: GenlHeader,
         payload: F,
@@ -45,44 +60,10 @@ impl<F> GenlMessage<F> {
         Self {
             header,
             payload,
-            resolved_family_id,
+            family_id: F::static_family_id().unwrap_or(resolved_family_id),
         }
     }
 
-    /// Consume this message and return its header, payload, and resolved
-    /// family ID as `(header, payload, resolved_family_id)`.
-    pub fn into_parts(self) -> (GenlHeader, F, u16) {
-        (self.header, self.payload, self.resolved_family_id)
-    }
-
-    /// Return the family ID stored in this message.
-    ///
-    /// For a statically identified family, this is initialized from
-    /// [`GenlFamily::static_family_id()`] and is also the effective message
-    /// type. For a dynamically identified family, this stores the ID resolved
-    /// by a higher-level library or read from an incoming netlink header.
-    pub fn resolved_family_id(&self) -> u16 {
-        self.resolved_family_id
-    }
-
-    /// Set the resolved dynamic family ID of the message.
-    ///
-    /// This is intended for high-level generic netlink libraries that resolve
-    /// a kernel-assigned family ID before serialization. The value is ignored
-    /// when the payload's [`GenlFamily::static_family_id()`] returns a static
-    /// ID.
-    ///
-    /// Normally callers do not need to invoke this directly when using a
-    /// library that handles dynamic family ID resolution.
-    pub fn set_resolved_family_id(&mut self, family_id: u16) {
-        self.resolved_family_id = family_id;
-    }
-}
-
-impl<F> GenlMessage<F>
-where
-    F: GenlFamily,
-{
     /// Build a message from a family payload.
     ///
     /// Fills the generic netlink header command and version from
@@ -96,8 +77,21 @@ where
                 version: F::version(),
             },
             payload,
-            resolved_family_id: F::static_family_id().unwrap_or(0),
+            family_id: F::static_family_id().unwrap_or(0),
         }
+    }
+
+    /// Set the resolved dynamic family ID of the message.
+    ///
+    /// This is intended for high-level generic netlink libraries that resolve
+    /// a kernel-assigned family ID before serialization. The value is ignored
+    /// when the payload's [`GenlFamily::static_family_id()`] returns a static
+    /// ID.
+    ///
+    /// Normally callers do not need to invoke this directly when using a
+    /// library that handles dynamic family ID resolution.
+    pub fn set_resolved_family_id(&mut self, family_id: u16) {
+        self.family_id = F::static_family_id().unwrap_or(family_id);
     }
 
     /// Synchronize the header with the payload's [`GenlFamily`] metadata.
@@ -113,14 +107,19 @@ where
 
     /// Return the effective family ID used as the netlink message type.
     ///
-    /// A static ID from [`GenlFamily::static_family_id()`] takes precedence;
-    /// otherwise the resolved family ID is returned.
-    ///
     /// [`NetlinkMessagePayload::message_type()`] uses this value, so
     /// [`NetlinkMessage`] writes it to the netlink header's `message_type`
     /// field when emitting the message.
     pub fn family_id(&self) -> u16 {
-        F::static_family_id().unwrap_or(self.resolved_family_id)
+        self.family_id
+    }
+
+    /// Return whether this message still needs dynamic family ID resolution.
+    ///
+    /// Static families and dynamic families with an already resolved ID return
+    /// `false`; an unresolved dynamic family returns `true`.
+    pub fn needs_family_id_resolution(&self) -> bool {
+        self.family_id == 0
     }
 }
 
@@ -145,7 +144,7 @@ where
 
 impl<F> NetlinkDeserializable for GenlMessage<F>
 where
-    F: ParseableParametrized<[u8], GenlHeader>,
+    F: GenlFamily + ParseableParametrized<[u8], GenlHeader>,
 {
     fn deserialize(
         header: &NetlinkHeader,
@@ -157,7 +156,7 @@ where
 
 impl<F> ParseableParametrized<[u8], u16> for GenlMessage<F>
 where
-    F: ParseableParametrized<[u8], GenlHeader>,
+    F: GenlFamily + ParseableParametrized<[u8], GenlHeader>,
 {
     fn parse_with_param(
         buf: &[u8],
@@ -246,16 +245,20 @@ mod tests {
 
     #[test]
     fn family_id_resolution() {
+        let unresolved = GenlMessage::from_payload(test_payload());
+        assert!(unresolved.needs_family_id_resolution());
+        assert_eq!(unresolved.family_id(), 0);
+
         let mut message = GenlMessage::new(
             GenlHeader { cmd: 9, version: 1 },
             test_payload(),
             42,
         );
+        assert!(!message.needs_family_id_resolution());
         assert_eq!(message.family_id(), 42);
         assert_eq!(message.message_type(), 42);
 
         message.set_resolved_family_id(43);
-        assert_eq!(message.resolved_family_id(), 43);
         assert_eq!(message.family_id(), 43);
         assert_eq!(message.message_type(), 43);
     }
@@ -267,6 +270,8 @@ mod tests {
             GenlMessage::new(GenlHeader { cmd: 0, version: 0 }, payload, 42);
         assert_eq!(message.family_id(), GenlCtrlMessage::FAMILY_ID);
         assert_eq!(message.message_type(), GenlCtrlMessage::FAMILY_ID);
+        assert!(!message.needs_family_id_resolution());
+        assert_eq!(message.into_parts().2, GenlCtrlMessage::FAMILY_ID);
     }
 
     #[test]
@@ -284,12 +289,53 @@ mod tests {
         )
         .unwrap();
 
-        assert_eq!(message.resolved_family_id(), GenlCtrlMessage::FAMILY_ID);
+        assert_eq!(message.family_id(), GenlCtrlMessage::FAMILY_ID);
         assert_eq!(parsed, message);
     }
 
     #[test]
-    fn into_parts_preserves_resolved_family_id() {
+    fn new_static_family_id_matches_parsed() {
+        let message = GenlMessage::new(
+            GenlHeader {
+                cmd: GenlCtrlCmd::GetFamily.into(),
+                version: 0,
+            },
+            GenlCtrlMessage::new(GenlCtrlCmd::GetFamily, Vec::new()),
+            42,
+        );
+        let mut buf = Vec::new();
+        message.emit(&mut buf).unwrap();
+
+        let parsed = GenlMessage::<GenlCtrlMessage>::parse_with_param(
+            &buf,
+            GenlCtrlMessage::FAMILY_ID,
+        )
+        .unwrap();
+
+        assert_eq!(parsed, message);
+    }
+
+    #[test]
+    fn set_resolved_family_id_does_not_override_static_family_id() {
+        let mut message = GenlMessage::from_payload(GenlCtrlMessage::new(
+            GenlCtrlCmd::GetFamily,
+            Vec::new(),
+        ));
+        message.set_resolved_family_id(42);
+        let mut buf = Vec::new();
+        message.emit(&mut buf).unwrap();
+
+        let parsed = GenlMessage::<GenlCtrlMessage>::parse_with_param(
+            &buf,
+            GenlCtrlMessage::FAMILY_ID,
+        )
+        .unwrap();
+
+        assert_eq!(parsed, message);
+    }
+
+    #[test]
+    fn into_parts_preserves_family_id() {
         let message = GenlMessage::new(
             GenlHeader { cmd: 9, version: 1 },
             test_payload(),

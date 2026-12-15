@@ -27,7 +27,7 @@
 //! Implement [`netlink_packet_core::Emitable`] for the payload type to emit
 //! its family-specific header and netlink attributes.
 //!
-//! For deserialization, implement
+//! For deserialization, implement [`GenlFamily`] and
 //! [`ParseableParametrized<[u8], GenlHeader>`]. The payload parser receives
 //! the bytes after the generic netlink header as `&[u8]`.
 //!
