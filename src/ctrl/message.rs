@@ -98,8 +98,8 @@ impl From<u8> for GenlCtrlCmd {
 /// Payload of the generic netlink controller (`nlctrl`) family.
 ///
 /// The kernel's controller family has version 2, but outgoing controller
-/// requests use version 0, matching iproute2. [`GenlFamily::version()`] for
-/// this type therefore returns 0.
+/// requests use version 0, matching iproute2.
+/// [`GenlFamily::outbound_version()`] for this type therefore returns 0.
 #[derive(Clone, Debug, PartialEq, Eq)]
 #[non_exhaustive]
 pub struct GenlCtrlMessage {
@@ -133,7 +133,7 @@ impl GenlFamily for GenlCtrlMessage {
         self.cmd.into()
     }
 
-    fn version() -> u8 {
+    fn outbound_version() -> u8 {
         0
     }
 }

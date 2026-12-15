@@ -53,10 +53,12 @@
 //! Returns the generic netlink command ID for the packet. The value is used to
 //! fill the `cmd` field in the generic netlink header.
 //!
-//! ### `version()`
+//! ### `outbound_version()`
 //!
-//! Returns the default family protocol version for outbound messages. The
-//! value is used to fill the `version` field in the generic netlink header.
+//! Returns the protocol version for outbound messages. The value is used to
+//! fill the `version` field in the generic netlink header. It may differ from
+//! the family version registered in the kernel; parsed messages keep the
+//! version sent by the peer.
 //!
 //! ## Family header
 //!
