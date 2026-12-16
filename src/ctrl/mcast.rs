@@ -1,6 +1,6 @@
 // SPDX-License-Identifier: MIT
 
-use super::attr::{append_nl_string, parse_nl_string};
+use super::attr::{append_nl_string, check_nla_index, parse_nl_string};
 use netlink_packet_core::{
     append_bytes, append_u32, parse_u32, DecodeError, DefaultNla, EmitWriter,
     Emitable, EncodeError, ErrorContext, Nla, NlaBuffer, Parseable,
@@ -17,6 +17,8 @@ const CTRL_ATTR_MCAST_GRP_ID: u16 = 2;
 #[non_exhaustive]
 pub struct GenlCtrlMcastGroupSet {
     /// Nested attribute type for this group, numbered from 1 by the kernel.
+    ///
+    /// Must not exceed `NLA_TYPE_MASK` (`0x3fff`); emission fails otherwise.
     pub index: u16,
     /// Attributes describing the multicast group.
     pub attrs: Vec<GenlCtrlMcastGroupAttr>,
@@ -36,6 +38,7 @@ impl Nla for GenlCtrlMcastGroupSet {
     }
 
     fn emit_value(&self, out: &mut EmitWriter<'_>) -> Result<(), EncodeError> {
+        check_nla_index(self.index, "GenlCtrlMcastGroupSet")?;
         self.attrs.as_slice().emit_nested(out)
     }
 }

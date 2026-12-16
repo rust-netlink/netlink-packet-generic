@@ -1,5 +1,6 @@
 // SPDX-License-Identifier: MIT
 
+use super::attr::check_nla_index;
 use netlink_packet_core::{
     append_bytes, append_i64, append_u32, append_u64, parse_i64, parse_u32,
     parse_u64, DecodeError, DefaultNla, EmitWriter, Emitable, EncodeError,
@@ -52,6 +53,8 @@ const NL_POLICY_BYTE_ORDER_BIG_ENDIAN: u32 = 1;
 pub struct GenlCtrlPolicySet {
     /// Policy index in the dump, used as the nested attribute type. Values
     /// can be sparse.
+    ///
+    /// Must not exceed `NLA_TYPE_MASK` (`0x3fff`); emission fails otherwise.
     pub index: u16,
     /// Attribute policies belonging to this policy.
     pub attrs: Vec<GenlCtrlPolicyEntry>,
@@ -70,6 +73,7 @@ impl Nla for GenlCtrlPolicySet {
     }
 
     fn emit_value(&self, out: &mut EmitWriter<'_>) -> Result<(), EncodeError> {
+        check_nla_index(self.index, "GenlCtrlPolicySet")?;
         self.attrs.as_slice().emit_nested(out)
     }
 
@@ -99,6 +103,8 @@ impl<'a> Parseable<NlaBuffer<'a>> for GenlCtrlPolicySet {
 pub struct GenlCtrlPolicyEntry {
     /// Target family attribute type, used as the nested attribute type.
     /// Values can be sparse.
+    ///
+    /// Must not exceed `NLA_TYPE_MASK` (`0x3fff`); emission fails otherwise.
     pub index: u16,
     /// Policy properties describing the attribute.
     pub attrs: Vec<GenlCtrlPolicy>,
@@ -118,6 +124,7 @@ impl Nla for GenlCtrlPolicyEntry {
     }
 
     fn emit_value(&self, out: &mut EmitWriter<'_>) -> Result<(), EncodeError> {
+        check_nla_index(self.index, "GenlCtrlPolicyEntry")?;
         self.attrs.as_slice().emit_nested(out)
     }
 
