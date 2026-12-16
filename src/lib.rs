@@ -24,12 +24,16 @@
 //!
 //! ## Serialization and deserialization
 //!
-//! Implement [`netlink_packet_core::Emitable`] for the payload type to emit
-//! its family-specific header and netlink attributes.
+//! Implement [`Emitable`] for the payload type to emit its family-specific
+//! header and netlink attributes.
 //!
 //! For deserialization, implement [`GenlFamily`] and
 //! [`ParseableParametrized<[u8], GenlHeader>`]. The payload parser receives
 //! the bytes after the generic netlink header as `&[u8]`.
+//!
+//! The `netlink-packet-core` items needed for these implementations
+//! ([`Emitable`], [`EmitWriter`], [`EncodeError`], [`DecodeError`], and
+//! [`ParseableParametrized`]) are re-exported from the crate root.
 //!
 //! ## `GenlFamily` trait
 //!
@@ -93,4 +97,6 @@ pub use self::ctrl::{
 pub use self::header::GenlHeader;
 pub use self::message::GenlMessage;
 pub use self::traits::GenlFamily;
-pub use netlink_packet_core::ParseableParametrized;
+pub use netlink_packet_core::{
+    DecodeError, EmitWriter, Emitable, EncodeError, ParseableParametrized,
+};
