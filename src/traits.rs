@@ -23,6 +23,9 @@ pub trait GenlFamily {
     /// with a reserved static ID, such as the `nlctrl` controller family
     /// (ID 16).
     ///
+    /// For dynamic families, [`crate::GenlMessage`] cannot be emitted until
+    /// [`crate::GenlMessage::set_resolved_family_id()`] has been called.
+    ///
     /// When set, parsing a [`crate::GenlMessage`] fails if the netlink message
     /// type differs from this ID.
     fn static_family_id() -> Option<u16> {

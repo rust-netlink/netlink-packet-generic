@@ -7,8 +7,9 @@ use crate::traits::*;
 #[cfg(doc)]
 use netlink_packet_core::NetlinkMessage;
 use netlink_packet_core::{
-    DecodeError, EmitWriter, Emitable, EncodeError, NetlinkDeserializable,
-    NetlinkHeader, NetlinkMessagePayload, ParseableParametrized,
+    DecodeError, EmitWriter, Emitable, EncodeError, EncodeErrorKind,
+    NetlinkDeserializable, NetlinkHeader, NetlinkMessagePayload,
+    ParseableParametrized,
 };
 
 /// A generic netlink message wrapping a family-specific payload.
@@ -25,6 +26,15 @@ use netlink_packet_core::{
 /// payload cannot produce a stale command on the wire. [`header`](Self::header)
 /// still holds the command received from the peer for parsed messages, and its
 /// `version` field is emitted as-is.
+///
+/// # Family ID resolution
+///
+/// A message for a dynamic family built with
+/// [`from_payload()`](Self::from_payload) has no family ID yet. Emitting it
+/// fails with an [`EncodeErrorKind::InvalidValue`] [`EncodeError`] until the
+/// kernel-assigned ID is set with
+/// [`set_resolved_family_id()`](Self::set_resolved_family_id), so an
+/// unresolved message can never be sent with netlink message type `0`.
 ///
 /// # Equality
 ///
@@ -83,8 +93,10 @@ where
     ///
     /// Fills the generic netlink header command and version from
     /// [`GenlFamily`]. The stored family ID is initialized from the payload's
-    /// static family ID, or `0` for a dynamic family. The message can be
-    /// emitted directly without calling [`finalize()`](Self::finalize).
+    /// static family ID, or `0` for a dynamic family. A dynamic-family message
+    /// must have its family ID set with
+    /// [`set_resolved_family_id()`](Self::set_resolved_family_id) before it can
+    /// be emitted.
     pub fn from_payload(payload: F) -> Self {
         Self {
             header: GenlHeader {
@@ -104,7 +116,8 @@ where
     /// ID.
     ///
     /// Normally callers do not need to invoke this directly when using a
-    /// library that handles dynamic family ID resolution.
+    /// library that handles dynamic family ID resolution. Emitting a
+    /// dynamic-family message fails until this is called with a non-zero ID.
     pub fn set_resolved_family_id(&mut self, family_id: u16) {
         self.family_id = F::static_family_id().unwrap_or(family_id);
     }
@@ -134,7 +147,8 @@ where
     /// Return whether this message still needs dynamic family ID resolution.
     ///
     /// Static families and dynamic families with an already resolved ID return
-    /// `false`; an unresolved dynamic family returns `true`.
+    /// `false`; an unresolved dynamic family returns `true`. Emitting a message
+    /// for which this returns `true` fails with an [`EncodeError`].
     pub fn needs_family_id_resolution(&self) -> bool {
         self.family_id == 0
     }
@@ -144,7 +158,23 @@ impl<F> Emitable for GenlMessage<F>
 where
     F: GenlFamily + Emitable,
 {
+    /// Emit the generic netlink header followed by the payload.
+    ///
+    /// # Errors
+    ///
+    /// Returns an [`EncodeErrorKind::InvalidValue`] [`EncodeError`] when
+    /// [`needs_family_id_resolution()`](GenlMessage::needs_family_id_resolution)
+    /// is `true`, or any error returned by the payload.
     fn emit_value(&self, out: &mut EmitWriter<'_>) -> Result<(), EncodeError> {
+        if self.needs_family_id_resolution() {
+            return Err(EncodeError::new(
+                EncodeErrorKind::InvalidValue,
+                format!(
+                    "generic netlink family ID of {} is not resolved",
+                    F::family_name()
+                ),
+            ));
+        }
         GenlHeader {
             cmd: self.payload.command(),
             version: self.header.version,
@@ -286,6 +316,10 @@ mod tests {
         let unresolved = GenlMessage::from_payload(test_payload());
         assert!(unresolved.needs_family_id_resolution());
         assert_eq!(unresolved.family_id(), 0);
+        let mut buf = Vec::new();
+        let err = unresolved.emit(&mut buf).unwrap_err();
+        assert_eq!(err.kind(), EncodeErrorKind::InvalidValue);
+        assert!(buf.is_empty());
 
         let mut message = GenlMessage::new(
             GenlHeader { cmd: 9, version: 1 },
@@ -404,6 +438,7 @@ mod tests {
     #[test]
     fn emit_takes_command_from_payload() {
         let mut message = GenlMessage::from_payload(test_payload());
+        message.set_resolved_family_id(42);
         message.payload.cmd = 5;
         message.header.cmd = 7;
 
