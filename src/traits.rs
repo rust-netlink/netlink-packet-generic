@@ -28,7 +28,8 @@ pub trait GenlFamily {
 
     /// Return the operation code of the current message.
     ///
-    /// The value is written to the generic netlink header's `cmd` field.
+    /// The value is always written to the generic netlink header's `cmd` field
+    /// when a [`crate::GenlMessage`] is emitted.
     fn command(&self) -> u8;
 
     /// Return the protocol version written to the generic netlink header of
