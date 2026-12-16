@@ -51,7 +51,8 @@
 //! ### `command()`
 //!
 //! Returns the generic netlink command ID for the packet. The value is used to
-//! fill the `cmd` field in the generic netlink header.
+//! fill the `cmd` field in the generic netlink header; emission always uses
+//! this value rather than [`GenlMessage::header`]`.cmd`.
 //!
 //! ### `outbound_version()`
 //!

@@ -18,6 +18,14 @@ use netlink_packet_core::{
 /// implements [`GenlFamily`] and
 /// [`ParseableParametrized<[u8], GenlHeader>`](ParseableParametrized).
 ///
+/// # Header command
+///
+/// The emitted generic netlink header always takes its `cmd` field from
+/// [`GenlFamily::command()`] of [`payload`](Self::payload), so mutating the
+/// payload cannot produce a stale command on the wire. [`header`](Self::header)
+/// still holds the command received from the peer for parsed messages, and its
+/// `version` field is emitted as-is.
+///
 /// # Equality
 ///
 /// The derived `PartialEq` and `Eq` implementations compare every field,
@@ -27,6 +35,9 @@ use netlink_packet_core::{
 #[derive(Clone, Debug, PartialEq, Eq)]
 pub struct GenlMessage<F> {
     /// Generic netlink header for this message.
+    ///
+    /// Its `cmd` field is ignored when emitting; the command is taken from
+    /// [`GenlFamily::command()`] of the payload instead.
     pub header: GenlHeader,
     /// Family-specific message payload.
     pub payload: F,
@@ -48,6 +59,9 @@ where
     F: GenlFamily,
 {
     /// Construct a message from its header, payload, and resolved family ID.
+    ///
+    /// `header.version` is emitted as-is, while `header.cmd` is ignored on
+    /// emission in favor of [`GenlFamily::command()`].
     ///
     /// `resolved_family_id` is used only when the payload's
     /// [`GenlFamily::static_family_id()`] returns `None`. For a static family,
@@ -98,9 +112,10 @@ where
     ///
     /// Copies [`GenlFamily::command()`] and
     /// [`GenlFamily::outbound_version()`] into the header.
-    /// [`GenlMessage::from_payload()`] already performs this, but call this
-    /// method if the payload was mutated or the header was replaced
-    /// afterwards.
+    /// [`GenlMessage::from_payload()`] already performs this. Emission always
+    /// uses the payload command, so this is only needed to reset the header
+    /// version or to keep [`header`](Self::header) consistent for inspection
+    /// after the payload was mutated or the header was replaced.
     pub fn finalize(&mut self) {
         self.header.cmd = self.payload.command();
         self.header.version = F::outbound_version();
@@ -129,7 +144,11 @@ where
     F: GenlFamily + Emitable,
 {
     fn emit_value(&self, out: &mut EmitWriter<'_>) -> Result<(), EncodeError> {
-        self.header.emit_nested(out)?;
+        GenlHeader {
+            cmd: self.payload.command(),
+            version: self.header.version,
+        }
+        .emit_nested(out)?;
         self.payload.emit_nested(out)
     }
 }
@@ -348,6 +367,18 @@ mod tests {
 
         assert_eq!(family_id, 42);
         assert_eq!(GenlMessage::new(header, payload, family_id), expected);
+    }
+
+    #[test]
+    fn emit_takes_command_from_payload() {
+        let mut message = GenlMessage::from_payload(test_payload());
+        message.payload.cmd = 5;
+        message.header.cmd = 7;
+
+        let mut buf = Vec::new();
+        message.emit(&mut buf).unwrap();
+
+        assert_eq!(&buf[..GenlHeader::LEN], [5, 1, 0, 0]);
     }
 
     #[test]
