@@ -30,8 +30,9 @@ use netlink_packet_core::{
 ///
 /// The derived `PartialEq` and `Eq` implementations compare every field,
 /// including the effective family ID. Static family IDs are canonicalized when
-/// messages are constructed or parsed, so equivalent static-family messages
-/// compare equal.
+/// messages are constructed, and parsing rejects a netlink message type that
+/// differs from the static ID, so equivalent static-family messages compare
+/// equal.
 #[derive(Clone, Debug, PartialEq, Eq)]
 pub struct GenlMessage<F> {
     /// Generic netlink header for this message.
@@ -178,10 +179,27 @@ impl<F> ParseableParametrized<[u8], u16> for GenlMessage<F>
 where
     F: GenlFamily + ParseableParametrized<[u8], GenlHeader>,
 {
+    /// Parse a generic netlink message whose netlink `message_type` is
+    /// `message_type`.
+    ///
+    /// # Errors
+    ///
+    /// Returns [`DecodeError`] if the buffer is too short, the payload fails
+    /// to parse, or the payload has a [`GenlFamily::static_family_id()`] that
+    /// differs from `message_type`.
     fn parse_with_param(
         buf: &[u8],
         message_type: u16,
     ) -> Result<Self, DecodeError> {
+        if let Some(static_id) = F::static_family_id() {
+            if static_id != message_type {
+                return Err(DecodeError::from(format!(
+                    "generic netlink family ID mismatch for {}: expected \
+                     static ID {static_id}, got message type {message_type}",
+                    F::family_name()
+                )));
+            }
+        }
         let header = GenlHeader::parse(buf)?;
         let payload_buf = &buf[GenlHeader::LEN..];
         Ok(GenlMessage::new(
@@ -311,6 +329,20 @@ mod tests {
 
         assert_eq!(message.family_id(), GenlCtrlMessage::FAMILY_ID);
         assert_eq!(parsed, message);
+    }
+
+    #[test]
+    fn parse_rejects_static_family_id_mismatch() {
+        let message = GenlMessage::from_payload(GenlCtrlMessage::new(
+            GenlCtrlCmd::GetFamily,
+            Vec::new(),
+        ));
+        let mut buf = Vec::new();
+        message.emit(&mut buf).unwrap();
+
+        assert!(
+            GenlMessage::<GenlCtrlMessage>::parse_with_param(&buf, 42).is_err()
+        );
     }
 
     #[test]

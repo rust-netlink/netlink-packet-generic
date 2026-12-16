@@ -22,6 +22,9 @@ pub trait GenlFamily {
     /// family ID (`GENL_ID_GENERATE`). Implement this method only for families
     /// with a reserved static ID, such as the `nlctrl` controller family
     /// (ID 16).
+    ///
+    /// When set, parsing a [`crate::GenlMessage`] fails if the netlink message
+    /// type differs from this ID.
     fn static_family_id() -> Option<u16> {
         None
     }
