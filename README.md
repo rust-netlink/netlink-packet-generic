@@ -12,10 +12,11 @@ with the kernel.
 
 ## Implementing a generic netlink family
 
-Implement `GenlFamily`, `netlink_packet_core::Emitable`, and
-`netlink_packet_core::ParseableParametrized<[u8], GenlHeader>` for the family
-payload type, then wrap it in `GenlMessage`. See the crate documentation for
-the required family metadata and header handling.
+Implement `GenlFamily`, `Emitable`, and
+`ParseableParametrized<[u8], GenlHeader>` for the family payload type, then
+wrap it in `GenlMessage`. These traits, along with `EmitWriter`,
+`EncodeError`, and `DecodeError`, are re-exported from the crate root. See
+the crate documentation for the required family metadata and header handling.
 
 ## Controller messages
 
