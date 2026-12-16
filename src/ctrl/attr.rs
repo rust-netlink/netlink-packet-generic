@@ -5,6 +5,7 @@ use netlink_packet_core::{
     append_bytes, append_u16, append_u32, parse_string, parse_u16, parse_u32,
     DecodeError, DefaultNla, EmitWriter, Emitable, EncodeError,
     EncodeErrorKind, ErrorContext, Nla, NlaBuffer, NlasIterator, Parseable,
+    NLA_TYPE_MASK,
 };
 
 use super::mcast::GenlCtrlMcastGroupSet;
@@ -51,6 +52,28 @@ pub(crate) fn append_nl_string(
     }
     append_bytes(out, value.as_bytes());
     out.push(0);
+    Ok(())
+}
+
+/// Reject a nested container index that does not fit in the NLA type field.
+///
+/// Containers use their index as the attribute type. Bits above
+/// `NLA_TYPE_MASK` would be dropped on emission and could be reinterpreted as
+/// `NLA_F_NESTED` or `NLA_F_NET_BYTEORDER`, so the message would not round
+/// trip.
+pub(crate) fn check_nla_index(
+    index: u16,
+    container: &str,
+) -> Result<(), EncodeError> {
+    if index > NLA_TYPE_MASK {
+        return Err(EncodeError::new(
+            EncodeErrorKind::InvalidValue,
+            format!(
+                "{container} index {index:#x} exceeds NLA_TYPE_MASK \
+                 {NLA_TYPE_MASK:#x}"
+            ),
+        ));
+    }
     Ok(())
 }
 
@@ -428,6 +451,34 @@ mod tests {
         assert!(Nla::is_nested(&op_policy));
         assert!(!Nla::is_nested(&GenlCtrlAttr::Ops(vec![])));
         assert!(!Nla::is_nested(&GenlCtrlAttr::McastGroups(vec![])));
+    }
+
+    #[test]
+    fn nested_container_index_above_type_mask_is_rejected() {
+        let index = NLA_TYPE_MASK + 1;
+        let attrs = [
+            GenlCtrlAttr::Ops(vec![GenlCtrlOpSet::new(index, vec![])]),
+            GenlCtrlAttr::McastGroups(vec![GenlCtrlMcastGroupSet::new(
+                index,
+                vec![],
+            )]),
+            GenlCtrlAttr::Policy(vec![GenlCtrlPolicySet::new(index, vec![])]),
+            GenlCtrlAttr::Policy(vec![GenlCtrlPolicySet::new(
+                1,
+                vec![GenlCtrlPolicyEntry::new(index, vec![])],
+            )]),
+        ];
+        for attr in attrs {
+            let mut buf = Vec::new();
+            let err = attr.emit(&mut buf).unwrap_err();
+            assert_eq!(err.kind(), EncodeErrorKind::InvalidValue);
+            assert!(buf.is_empty());
+        }
+
+        let mut buf = Vec::new();
+        GenlCtrlAttr::Ops(vec![GenlCtrlOpSet::new(NLA_TYPE_MASK, vec![])])
+            .emit(&mut buf)
+            .unwrap();
     }
 
     #[test]

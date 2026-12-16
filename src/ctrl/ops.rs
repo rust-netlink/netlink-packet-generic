@@ -1,5 +1,6 @@
 // SPDX-License-Identifier: MIT
 
+use super::attr::check_nla_index;
 use bitflags::bitflags;
 use netlink_packet_core::{
     append_bytes, append_u32, parse_u32, DecodeError, DefaultNla, EmitWriter,
@@ -45,6 +46,8 @@ bitflags! {
 pub struct GenlCtrlOpSet {
     /// Nested attribute type for this operation, numbered from 1 by the
     /// kernel.
+    ///
+    /// Must not exceed `NLA_TYPE_MASK` (`0x3fff`); emission fails otherwise.
     pub index: u16,
     /// Attributes describing the operation.
     pub attrs: Vec<GenlCtrlOpAttr>,
@@ -64,6 +67,7 @@ impl Nla for GenlCtrlOpSet {
     }
 
     fn emit_value(&self, out: &mut EmitWriter<'_>) -> Result<(), EncodeError> {
+        check_nla_index(self.index, "GenlCtrlOpSet")?;
         self.attrs.as_slice().emit_nested(out)
     }
 }
