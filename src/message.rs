@@ -122,19 +122,6 @@ where
         self.family_id = F::static_family_id().unwrap_or(family_id);
     }
 
-    /// Synchronize the header with the payload's [`GenlFamily`] metadata.
-    ///
-    /// Copies [`GenlFamily::command()`] and
-    /// [`GenlFamily::outbound_version()`] into the header.
-    /// [`GenlMessage::from_payload()`] already performs this. Emission always
-    /// uses the payload command, so this is only needed to reset the header
-    /// version or to keep [`header`](Self::header) consistent for inspection
-    /// after the payload was mutated or the header was replaced.
-    pub fn finalize(&mut self) {
-        self.header.cmd = self.payload.command();
-        self.header.version = F::outbound_version();
-    }
-
     /// Return the effective family ID used as the netlink message type.
     ///
     /// [`NetlinkMessagePayload::message_type()`] uses this value, so
@@ -449,16 +436,11 @@ mod tests {
     }
 
     #[test]
-    fn from_payload_and_finalize_update_header() {
-        let payload = TestPayload {
+    fn from_payload_fills_header() {
+        let message = GenlMessage::from_payload(TestPayload {
             cmd: 5,
             ..test_payload()
-        };
-        let mut message = GenlMessage::from_payload(payload);
-        assert_eq!(message.header, GenlHeader { cmd: 5, version: 1 });
-
-        message.header = GenlHeader { cmd: 0, version: 0 };
-        message.finalize();
+        });
         assert_eq!(message.header, GenlHeader { cmd: 5, version: 1 });
     }
 }
