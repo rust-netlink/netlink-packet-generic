@@ -33,7 +33,8 @@
 //!
 //! The `netlink-packet-core` items needed for these implementations
 //! ([`Emitable`], [`EmitWriter`], [`EncodeError`], [`DecodeError`], and
-//! [`ParseableParametrized`]) are re-exported from the crate root.
+//! [`ParseableParametrized`]) are re-exported from the crate root, together
+//! with [`Parseable`], which [`GenlHeader`] implements for `[u8]`.
 //!
 //! ## `GenlFamily` trait
 //!
@@ -98,5 +99,6 @@ pub use self::header::GenlHeader;
 pub use self::message::GenlMessage;
 pub use self::traits::GenlFamily;
 pub use netlink_packet_core::{
-    DecodeError, EmitWriter, Emitable, EncodeError, ParseableParametrized,
+    DecodeError, EmitWriter, Emitable, EncodeError, Parseable,
+    ParseableParametrized,
 };
