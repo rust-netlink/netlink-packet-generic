@@ -1,4 +1,37 @@
 # Changelog
+## [1.0.0-rc3] - 2026-12-16
+### Breaking changes
+ - Remove `GenlMessage::finalize()`. (9b9f762)
+ - Rename GenlFamily::version() to outbound_version(). (0dfd2c4)
+ - Canonicalize generic netlink message family IDs. (964a89c)
+ - Make generic netlink family metadata static. (636b823)
+ - API break: Store op policy command as target family code. (37a76f5)
+ - API break: Rename operation and multicast group attribute types. (f8cd896)
+ - API break: Use attrs for controller attribute lists. (494b63f)
+ - API break: Align unknown variants and preserve family ID. (e21b6d5)
+ - Use From for infallible controller enum conversions. (5d60f63)
+ - Adopt netlink-packet-core 1.0.0-rc3. Family payloads now implement
+   `Emitable::emit_value()` with the transactional `EmitWriter`. (8694ac5)
+
+### New features
+ - Implement `Parseable<[u8]>` for `GenlHeader`. (65071c5)
+ - Re-export core traits needed to implement a family. (532dac2)
+ - Re-export `ParseableParametrized` from the crate root. (c6e1d8e)
+ - Expose GENL_NAMSIZ. (2440b8d)
+ - Expose GenlCtrlMessage::FAMILY_ID. (9c25e79)
+ - Expose GenlHeader::LEN. (9bcb625)
+
+### Bug fixes
+ - Reject emitting messages with an unresolved family ID. (8e6970e)
+ - Reject nested container indices above `NLA_TYPE_MASK`. (bfe55a2)
+ - Reject mismatched static family IDs on parse. (829e80f)
+ - Emit the generic netlink command from the payload. (ce0dab4)
+ - Initialize static family IDs in constructed messages. (752b870)
+ - Use netlink-sys 1.0.0-rc3. (a3f7280)
+ - Add documentation for public API and crate overview. (ba85237)
+ - Declare MSRV 1.77. (fbe1b40)
+ - Use netlink-packet-core 1.0.0. (3a323fd)
+
 ## [1.0.0-rc2] - 2026-11-15
 ### Breaking changes
  - N/A
