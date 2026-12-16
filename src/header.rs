@@ -2,7 +2,7 @@
 
 //! header definition of generic netlink packet
 use netlink_packet_core::{
-    append_bytes, DecodeError, EmitWriter, Emitable, EncodeError,
+    append_bytes, DecodeError, EmitWriter, Emitable, EncodeError, Parseable,
 };
 use zerocopy::{FromBytes, Immutable, IntoBytes, KnownLayout, Unaligned};
 
@@ -70,6 +70,13 @@ impl GenlHeader {
     }
 }
 
+impl Parseable<[u8]> for GenlHeader {
+    /// Parse a generic netlink header; see [`GenlHeader::parse()`].
+    fn parse(buf: &[u8]) -> Result<Self, DecodeError> {
+        GenlHeader::parse(buf)
+    }
+}
+
 impl From<&GenlHeader> for GenlHeaderBuffer {
     fn from(header: &GenlHeader) -> Self {
         Self {
@@ -94,6 +101,16 @@ mod tests {
         assert_eq!(buf.len(), GenlHeader::LEN);
         assert_eq!(buf, [7, 3, 0, 0]);
         assert_eq!(GenlHeader::parse(&buf).unwrap(), header);
+    }
+
+    #[test]
+    fn header_parseable_trait() {
+        fn parse<T: Parseable<[u8]>>(buf: &[u8]) -> T {
+            T::parse(buf).unwrap()
+        }
+
+        let header: GenlHeader = parse(&[7, 3, 0, 0]);
+        assert_eq!(header, GenlHeader { cmd: 7, version: 3 });
     }
 
     #[test]
