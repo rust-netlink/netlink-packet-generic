@@ -51,7 +51,10 @@
 //! A few netlink families have a static family ID, such as the controller
 //! (`nlctrl`, ID 16). Implement this method only for those families. The
 //! default implementation returns `None`, meaning the kernel allocates the
-//! family ID dynamically (`GENL_ID_GENERATE`).
+//! family ID dynamically (`GENL_ID_GENERATE`). A message for a dynamic family
+//! cannot be emitted until its resolved ID is set with
+//! [`GenlMessage::set_resolved_family_id()`]; emitting it earlier returns an
+//! [`EncodeError`].
 //!
 //! ### `command()`
 //!
